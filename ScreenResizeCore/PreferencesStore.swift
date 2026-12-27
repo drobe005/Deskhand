@@ -26,6 +26,7 @@ public final class PreferencesStore {
     private enum Key {
         static let favoriteResolutionIDs = "ScreenResize.favoriteResolutionIDs"
         static let customSizes = "ScreenResize.customSizes"
+        static let hiddenPresetResolutionIDs = "ScreenResize.hiddenPresetResolutionIDs"
     }
 
     private let defaults: UserDefaults
@@ -58,5 +59,14 @@ public final class PreferencesStore {
             guard let data = try? JSONEncoder().encode(newValue) else { return }
             defaults.set(data, forKey: Key.customSizes)
         }
+    }
+
+    /// Built-in preset IDs the user has chosen to hide from the menu.
+    ///
+    /// Order carries no meaning here, unlike favorites — presets are always
+    /// shown in `ResolutionCatalog.all`'s order, this is purely a hide-list.
+    public var hiddenPresetResolutionIDs: [String] {
+        get { defaults.stringArray(forKey: Key.hiddenPresetResolutionIDs) ?? [] }
+        set { defaults.set(newValue, forKey: Key.hiddenPresetResolutionIDs) }
     }
 }

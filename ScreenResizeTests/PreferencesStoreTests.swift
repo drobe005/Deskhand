@@ -53,6 +53,17 @@ final class PreferencesStoreTests: XCTestCase {
         XCTAssertEqual(store.customSizes, [])
     }
 
+    // MARK: - hiddenPresetResolutionIDs
+
+    func testK8_hiddenPresetResolutionIDsDefaultsToEmpty() {
+        XCTAssertEqual(store.hiddenPresetResolutionIDs, [])
+    }
+
+    func testK9_hiddenPresetResolutionIDsRoundTrips() {
+        store.hiddenPresetResolutionIDs = ["1280x720", "1024x768"]
+        XCTAssertEqual(store.hiddenPresetResolutionIDs, ["1280x720", "1024x768"])
+    }
+
     // MARK: - Isolation
 
     func testK7_storesAreIsolatedByDefaultsInstance() {

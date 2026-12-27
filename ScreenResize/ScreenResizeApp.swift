@@ -37,7 +37,10 @@ struct ScreenResizeApp: App {
                     // The status item exists at launch, so this is the earliest
                     // reliable point to register global shortcuts.
                     if hotkeys == nil {
-                        let binder = HotkeyBinder(model: model)
+                        let binder = HotkeyBinder(
+                            model: model,
+                            quickPicker: QuickPickerController(model: model)
+                        )
                         binder.bind()
                         hotkeys = binder
                     }

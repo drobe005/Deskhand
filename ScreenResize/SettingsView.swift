@@ -13,6 +13,8 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             FavoritesSettingsView()
                 .tabItem { Label("Favorites", systemImage: "star") }
+            PresetSizesSettingsView()
+                .tabItem { Label("Preset Sizes", systemImage: "list.bullet.rectangle") }
             CustomSizesSettingsView()
                 .tabItem { Label("Custom Sizes", systemImage: "plus.rectangle") }
             ShortcutsSettingsView()
@@ -44,6 +46,16 @@ private struct GeneralSettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if model.launchAtLoginNeedsApproval {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("macOS is waiting for you to allow ScreenResize in Login Items.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Open Login Items Settings…") { model.openLoginItemsSettings() }
+                    }
+                }
                 if let error = model.launchAtLoginError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
@@ -73,6 +85,36 @@ private struct FavoritesSettingsView: View {
                     Toggle(isOn: Binding(
                         get: { model.isFavorite(resolution) },
                         set: { _ in model.toggleFavorite(resolution) }
+                    )) {
+                        Text(resolution.label.map { "\(resolution.name) — \($0)" }
+                             ?? resolution.name)
+                    }
+                }
+            }
+            .frame(height: 320)
+        }
+        .scenePadding()
+    }
+}
+
+/// Lets the user thin out the built-in preset list. A hidden preset is still
+/// applied by a shortcut or Favorites entry that names it — this only controls
+/// whether it appears under "Preset Sizes" in the menu.
+private struct PresetSizesSettingsView: View {
+
+    @EnvironmentObject private var model: MenuBarModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Choose which preset sizes appear in the menu.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            List {
+                ForEach(ResolutionCatalog.all) { resolution in
+                    Toggle(isOn: Binding(
+                        get: { model.isPresetVisible(resolution) },
+                        set: { _ in model.togglePresetVisibility(resolution) }
                     )) {
                         Text(resolution.label.map { "\(resolution.name) — \($0)" }
                              ?? resolution.name)
@@ -214,6 +256,25 @@ private struct ShortcutsSettingsView: View {
                     }
                     .padding(.vertical, 8)
                 }
+            }
+            .padding(.horizontal, 12)
+            .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.3)))
+
+            // Below the favorites, not above them, and in the same container
+            // shape. Placed first in the tab, this recorder ignored every
+            // click and keystroke while the favorite recorders worked.
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Open Quick Picker")
+                        Text("Shows favorites and presets as numbered tiles")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    KeyboardShortcuts.Recorder(for: .quickPicker)
+                }
+                .padding(.vertical, 8)
             }
             .padding(.horizontal, 12)
             .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.3)))

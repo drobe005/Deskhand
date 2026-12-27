@@ -40,15 +40,28 @@ final class MockSettingsOpener: SystemSettingsOpening {
 final class MockLoginItem: LoginItemManaging {
     var availability: LoginItemAvailability = .available
     var isEnabled = false
+    var requiresApproval = false
+    /// When true, enabling leaves the item awaiting approval instead of enabled,
+    /// as SMAppService does when the user has not yet approved it.
+    var enablingRequiresApproval = false
     private(set) var setEnabledCalls: [Bool] = []
+    private(set) var openSettingsCount = 0
 
     func setEnabled(_ enabled: Bool) throws {
         setEnabledCalls.append(enabled)
         if case .unavailable(let reason) = availability {
             throw LoginItemError.unavailable(reason: reason)
         }
-        isEnabled = enabled
+        if enabled && enablingRequiresApproval {
+            requiresApproval = true
+            isEnabled = false
+        } else {
+            requiresApproval = false
+            isEnabled = enabled
+        }
     }
+
+    func openLoginItemsSettings() { openSettingsCount += 1 }
 }
 
 /// Test fixtures shared by the geometry and model suites.

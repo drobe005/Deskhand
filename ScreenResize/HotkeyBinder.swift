@@ -17,6 +17,8 @@ extension KeyboardShortcuts.Name {
     static let favorite5 = Self("favorite5")
 
     static let favoriteSlots: [Self] = [.favorite1, .favorite2, .favorite3, .favorite4, .favorite5]
+
+    static let quickPicker = Self("quickPicker")
 }
 
 /// Routes global hotkeys to favorite slots.
@@ -24,10 +26,12 @@ extension KeyboardShortcuts.Name {
 final class HotkeyBinder {
 
     private let model: MenuBarModel
+    private let quickPicker: QuickPickerController
     private var isBound = false
 
-    init(model: MenuBarModel) {
+    init(model: MenuBarModel, quickPicker: QuickPickerController) {
         self.model = model
+        self.quickPicker = quickPicker
     }
 
     /// Registers every slot. Safe to call more than once.
@@ -41,6 +45,10 @@ final class HotkeyBinder {
                 // refreshes before doing anything.
                 model?.applyFavoriteSlot(slot)
             }
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .quickPicker) { [weak quickPicker] in
+            quickPicker?.toggle()
         }
     }
 }

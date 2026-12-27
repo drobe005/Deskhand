@@ -70,6 +70,14 @@ struct MenuBarContentView: View {
                 )
 
                 Divider()
+                Button {
+                    model.saveCurrentSizeAsCustom()
+                } label: {
+                    Label("Save Current Size as Custom", systemImage: "plus.square.on.square")
+                }
+                .buttonStyle(MenuRowButtonStyle())
+
+                Divider()
                 footer
             }
         }
@@ -86,10 +94,12 @@ struct MenuBarContentView: View {
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             SettingsLink { Text("Settings…") }
+                .buttonStyle(MenuRowButtonStyle())
             Button("Quit ScreenResize") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
+                .buttonStyle(MenuRowButtonStyle())
         }
     }
 }
@@ -144,7 +154,38 @@ private struct SizeSection: View {
                         Text(option.menuLabel)
                     }
                 }
+                .buttonStyle(MenuRowButtonStyle())
             }
+        }
+    }
+}
+
+/// Mimics a native NSMenu row: full width, no bezel, accent highlight on hover.
+/// A `.window`-style MenuBarExtra renders plain `Button`s as bordered push
+/// buttons with no hover feedback, which reads as a form rather than a menu.
+struct MenuRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        MenuRow(configuration: configuration)
+    }
+
+    private struct MenuRow: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var isHovered = false
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            let highlighted = isEnabled && (isHovered || configuration.isPressed)
+            configuration.label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .foregroundStyle(highlighted ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .background(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(highlighted ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear))
+                )
+                .contentShape(Rectangle())
+                .onHover { isHovered = $0 }
         }
     }
 }

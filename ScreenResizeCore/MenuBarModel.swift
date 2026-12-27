@@ -86,6 +86,9 @@ public final class MenuBarModel: ObservableObject {
     /// User-defined sizes, in the order they were added.
     @Published public private(set) var customSizes: [CustomSize] = []
 
+    /// Built-in preset IDs currently hidden from the menu.
+    @Published public private(set) var hiddenPresetResolutionIDs: [String] = []
+
     /// Whether the app is registered to start at login. Read from the system,
     /// never cached in preferences.
     @Published public private(set) var launchesAtLogin: Bool = false
@@ -95,6 +98,9 @@ public final class MenuBarModel: ObservableObject {
 
     /// Set when a launch-at-login change was refused.
     @Published public private(set) var launchAtLoginError: String?
+
+    /// Registered but waiting for the user's approval in System Settings.
+    @Published public private(set) var launchAtLoginNeedsApproval: Bool = false
 
     private let windowManager: WindowManaging
     private let screens: ScreenProviding
@@ -126,7 +132,9 @@ public final class MenuBarModel: ObservableObject {
         self.loginItem = loginItem
         self.favoriteResolutionIDs = preferences.favoriteResolutionIDs
         self.customSizes = preferences.customSizes
+        self.hiddenPresetResolutionIDs = preferences.hiddenPresetResolutionIDs
         self.launchesAtLogin = loginItem.isEnabled
+        self.launchAtLoginNeedsApproval = loginItem.requiresApproval
         self.isTrusted = windowManager.isProcessTrusted()
 
         // Re-check whenever trust may have changed, so a permission granted in
@@ -229,7 +237,9 @@ public final class MenuBarModel: ObservableObject {
     /// The built-in presets, largest first. Empty when there is no window to act on.
     public func presetOptions() -> [ResolutionOption] {
         guard currentDisplay != nil else { return [] }
-        return ResolutionCatalog.all.compactMap(makeOption(for:))
+        return ResolutionCatalog.all
+            .filter { !hiddenPresetResolutionIDs.contains($0.id) }
+            .compactMap(makeOption(for:))
     }
 
     /// The user's own sizes, in the order they were added.
@@ -247,6 +257,23 @@ public final class MenuBarModel: ObservableObject {
         return favoriteResolutionIDs
             .compactMap { id in allResolutions.first { $0.id == id } }
             .compactMap(makeOption(for:))
+    }
+
+    /// Tiles for the quick picker. Empty when there is no window to act on.
+    public func quickPickTiles() -> [QuickPickTile] {
+        QuickPicker.tiles(favorites: favoriteOptions(), presets: presetOptions())
+    }
+
+    /// The display the target window occupies, as of the last refresh.
+    public var targetDisplay: DisplayGeometry? { currentDisplay }
+
+    /// Applies a size from the quick picker and reports whether the picker
+    /// may close. Any message — partial, refused, or shrunk — keeps it open so
+    /// the outcome is seen rather than vanishing with the panel.
+    @discardableResult
+    public func applyFromQuickPicker(_ option: ResolutionOption) -> Bool {
+        apply(option)
+        return failureMessage == nil
     }
 
     /// Every resolution the app knows about, built-in and custom.
@@ -276,6 +303,25 @@ public final class MenuBarModel: ObservableObject {
         preferences.customSizes = customSizes
     }
 
+    /// Saves the target window's current size as a custom size.
+    ///
+    /// Uses the size captured when the menu opened, rounded to whole points.
+    /// A refusal (already saved, too large) lands in `failureMessage` rather
+    /// than being swallowed, per CLAUDE.md's no-silent-failure rule.
+    public func saveCurrentSizeAsCustom() {
+        guard case .ready(let snapshot) = state else { return }
+        let width = Int(snapshot.currentSizeInPoints.widthInPoints.rounded())
+        let height = Int(snapshot.currentSizeInPoints.heightInPoints.rounded())
+        do {
+            try addCustomSize(widthInPoints: width, heightInPoints: height)
+            failureMessage = nil
+        } catch let error as CustomSizeError {
+            failureMessage = error.description
+        } catch {
+            failureMessage = "\(error)"
+        }
+    }
+
     /// Removes a custom size, and unstars it if it was starred.
     public func removeCustomSize(_ size: CustomSize) {
         customSizes.removeAll { $0.id == size.id }
@@ -285,6 +331,22 @@ public final class MenuBarModel: ObservableObject {
             favoriteResolutionIDs.remove(at: index)
             preferences.favoriteResolutionIDs = favoriteResolutionIDs
         }
+    }
+
+    public func isPresetVisible(_ resolution: Resolution) -> Bool {
+        !hiddenPresetResolutionIDs.contains(resolution.id)
+    }
+
+    /// Shows or hides a built-in preset from the menu. Does not affect
+    /// favorites or custom sizes: a hidden preset that is also starred still
+    /// shows up under Favorites, since starring it was an explicit choice.
+    public func togglePresetVisibility(_ resolution: Resolution) {
+        if let index = hiddenPresetResolutionIDs.firstIndex(of: resolution.id) {
+            hiddenPresetResolutionIDs.remove(at: index)
+        } else {
+            hiddenPresetResolutionIDs.append(resolution.id)
+        }
+        preferences.hiddenPresetResolutionIDs = hiddenPresetResolutionIDs
     }
 
     public func isFavorite(_ resolution: Resolution) -> Bool {
@@ -443,6 +505,13 @@ public final class MenuBarModel: ObservableObject {
             launchAtLoginError = "\(error)"
         }
         launchesAtLogin = loginItem.isEnabled
+        launchAtLoginNeedsApproval = loginItem.requiresApproval
+    }
+
+    /// Opens System Settings → General → Login Items, where a pending login
+    /// item is approved.
+    public func openLoginItemsSettings() {
+        loginItem.openLoginItemsSettings()
     }
 
     /// Applies the favorite occupying `slot`, a zero-based position.

@@ -20,7 +20,12 @@ public enum LoginItemError: Error, Equatable {
 public protocol LoginItemManaging: AnyObject {
     var availability: LoginItemAvailability { get }
     var isEnabled: Bool { get }
+    /// Registered, but macOS is holding it until the user approves it in
+    /// System Settings → General → Login Items. `isEnabled` is false meanwhile,
+    /// so without this the toggle would just flip back off with no explanation.
+    var requiresApproval: Bool { get }
     func setEnabled(_ enabled: Bool) throws
+    func openLoginItemsSettings()
 }
 
 /// The real implementation, backed by `SMAppService`.
@@ -59,6 +64,14 @@ public final class SMAppServiceLoginItem: LoginItemManaging {
 
     public var isEnabled: Bool {
         SMAppService.mainApp.status == .enabled
+    }
+
+    public var requiresApproval: Bool {
+        SMAppService.mainApp.status == .requiresApproval
+    }
+
+    public func openLoginItemsSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     public func setEnabled(_ enabled: Bool) throws {

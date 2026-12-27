@@ -83,4 +83,23 @@ final class LoginItemTests: XCTestCase {
         XCTAssertTrue(makeModel().launchesAtLogin,
                       "SMAppService is the source of truth; nothing is cached in defaults")
     }
+
+    func testN8_enablingThatNeedsApprovalIsSurfacedNotSilent() {
+        loginItem.enablingRequiresApproval = true
+        model.setLaunchesAtLogin(true)
+
+        XCTAssertFalse(model.launchesAtLogin)
+        XCTAssertTrue(model.launchAtLoginNeedsApproval,
+                      "A pending approval must be explained, not shown as a toggle that flipped back")
+    }
+
+    func testN9_pendingApprovalIsReadAtLaunch() {
+        loginItem.requiresApproval = true
+        XCTAssertTrue(makeModel().launchAtLoginNeedsApproval)
+    }
+
+    func testN10_openingLoginItemsSettingsGoesThroughTheProtocol() {
+        model.openLoginItemsSettings()
+        XCTAssertEqual(loginItem.openSettingsCount, 1)
+    }
 }
