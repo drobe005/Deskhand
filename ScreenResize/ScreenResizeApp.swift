@@ -15,26 +15,42 @@ let onboardingWindowID = "onboarding"
 struct ScreenResizeApp: App {
 
     @State private var hotkeys: HotkeyBinder?
-
-    @StateObject private var model = MenuBarModel(
-        windowManager: AXWindowManager(),
-        screens: NSScreenProvider(),
-        frontmostTracker: WorkspaceFrontmostTracker()
-    )
-
-    /// The menu's container: layout, selected tab, open cards.
-    @StateObject private var shell = ShellModel()
-
-    @StateObject private var displays = DisplaysModel(control: SystemDisplayControl())
-
     @State private var displaysCoordinator: DisplaysCoordinator?
+    @State private var lifecycleCoordinator: LifecycleCoordinator?
 
-    @StateObject private var lights = KeyboardLightsModel(
-        keyboard: KeychronKeyboard(),
-        audio: SystemAudioLevelSource()
-    )
+    @StateObject private var model: MenuBarModel
 
-    @State private var lightsCoordinator: KeyboardLightsCoordinator?
+    /// The menu's container: layout, selected tab, open cards, which tools are on.
+    @StateObject private var shell: ShellModel
+
+    @StateObject private var displays: DisplaysModel
+
+    @StateObject private var lights: KeyboardLightsModel
+
+    /// Launch recovery, turning tools on and off, and the shared shutdown.
+    @StateObject private var lifecycle: AppLifecycle
+
+    init() {
+        // Built here, not in the property declarations, because the lifecycle
+        // needs the other three. Nothing in these initializers starts a tool.
+        let shell = ShellModel()
+        let displays = DisplaysModel(control: SystemDisplayControl())
+        let lights = KeyboardLightsModel(
+            keyboard: KeychronKeyboard(),
+            audio: SystemAudioLevelSource()
+        )
+        _model = StateObject(wrappedValue: MenuBarModel(
+            windowManager: AXWindowManager(),
+            screens: NSScreenProvider(),
+            frontmostTracker: WorkspaceFrontmostTracker()
+        ))
+        _shell = StateObject(wrappedValue: shell)
+        _displays = StateObject(wrappedValue: displays)
+        _lights = StateObject(wrappedValue: lights)
+        _lifecycle = StateObject(wrappedValue: AppLifecycle(
+            shell: shell, displays: displays, lights: lights
+        ))
+    }
 
     var body: some Scene {
         MenuBarExtra {
@@ -50,18 +66,19 @@ struct ScreenResizeApp: App {
             // first run.
             MenuBarLabel()
                 .environmentObject(model)
+                .environmentObject(shell)
                 .environmentObject(displays)
                 .onAppear {
                     // Launch recovery runs before any shortcut can fire.
+                    if lifecycleCoordinator == nil {
+                        let coordinator = LifecycleCoordinator(lifecycle: lifecycle)
+                        coordinator.start()
+                        lifecycleCoordinator = coordinator
+                    }
                     if displaysCoordinator == nil {
                         let coordinator = DisplaysCoordinator(model: displays)
                         coordinator.start()
                         displaysCoordinator = coordinator
-                    }
-                    if lightsCoordinator == nil {
-                        let coordinator = KeyboardLightsCoordinator(model: lights)
-                        coordinator.start()
-                        lightsCoordinator = coordinator
                     }
                     // The status item exists at launch, so this is the earliest
                     // reliable point to register global shortcuts.
@@ -72,6 +89,7 @@ struct ScreenResizeApp: App {
                             displays: displays
                         )
                         binder.bind()
+                        binder.follow(shell)
                         hotkeys = binder
                     }
                 }
@@ -91,6 +109,7 @@ struct ScreenResizeApp: App {
                 .environmentObject(shell)
                 .environmentObject(displays)
                 .environmentObject(lights)
+                .environmentObject(lifecycle)
         }
     }
 }
@@ -100,25 +119,29 @@ private struct MenuBarLabel: View {
 
     @EnvironmentObject private var model: MenuBarModel
     @EnvironmentObject private var displays: DisplaysModel
+    @EnvironmentObject private var shell: ShellModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
+
+    /// Accessibility access is only asked for while the Windows tool, the
+    /// one tool that needs it, is on.
+    private func updateOnboarding() {
+        if !model.isTrusted && shell.isToolEnabled(.windows) {
+            openWindow(id: onboardingWindowID)
+        } else {
+            dismissWindow(id: onboardingWindowID)
+        }
+    }
 
     var body: some View {
         // A controller while a display is released or mirrored, so it is
         // obvious at a glance that a monitor is off.
         Image(systemName: displays.isReleased ? "gamecontroller" : "slider.horizontal.3")
             .help(displays.isReleased ? "External display released" : "ScreenResize")
-            .onAppear {
-                if !model.isTrusted { openWindow(id: onboardingWindowID) }
-            }
-            .onChange(of: model.isTrusted) { _, isTrusted in
-                // Granting permission dismisses onboarding on the spot; losing it
-                // brings onboarding back. Neither needs a relaunch.
-                if isTrusted {
-                    dismissWindow(id: onboardingWindowID)
-                } else {
-                    openWindow(id: onboardingWindowID)
-                }
-            }
+            .onAppear { updateOnboarding() }
+            // Granting permission dismisses onboarding on the spot; losing it
+            // brings onboarding back. Neither needs a relaunch.
+            .onChange(of: model.isTrusted) { _, _ in updateOnboarding() }
+            .onChange(of: shell.disabledTools) { _, _ in updateOnboarding() }
     }
 }

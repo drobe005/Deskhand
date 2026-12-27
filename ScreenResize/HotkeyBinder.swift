@@ -1,3 +1,4 @@
+import Combine
 import KeyboardShortcuts
 import ScreenResizeCore
 import SwiftUI
@@ -47,6 +48,7 @@ final class HotkeyBinder {
     private let quickPicker: QuickPickerController
     private let displays: DisplaysModel
     private var isBound = false
+    private var subscription: AnyCancellable?
 
     init(model: MenuBarModel, quickPicker: QuickPickerController, displays: DisplaysModel) {
         self.model = model
@@ -73,6 +75,29 @@ final class HotkeyBinder {
 
         KeyboardShortcuts.onKeyUp(for: .toggleDisplays) { [weak displays] in
             displays?.toggleAll()
+        }
+    }
+
+    /// Keeps each tool's shortcuts registered only while the tool is on. A
+    /// tool that is off has no hotkeys with the system at all.
+    func follow(_ shell: ShellModel) {
+        subscription = shell.$disabledTools.sink { disabled in
+            for tool in Tool.allCases {
+                let names = Self.shortcutNames(for: tool)
+                if disabled.contains(tool) {
+                    KeyboardShortcuts.disable(names)
+                } else {
+                    KeyboardShortcuts.enable(names)
+                }
+            }
+        }
+    }
+
+    private static func shortcutNames(for tool: Tool) -> [KeyboardShortcuts.Name] {
+        switch tool {
+        case .displays: return [.toggleDisplays]
+        case .windows: return KeyboardShortcuts.Name.favoriteSlots + [.quickPicker]
+        case .keyboardLights: return []
         }
     }
 }

@@ -14,6 +14,13 @@ final class MockKeyboard: KeyboardLighting {
     private(set) var restoreCount = 0
     private(set) var restoreAndWaitCount = 0
 
+    private(set) var isOpen = false
+    private(set) var closeCount = 0
+    private(set) var recoverCount = 0
+
+    func open() { isOpen = true }
+    func close() { isOpen = false; closeCount += 1; onConnectionChange?(nil) }
+    func recover() { recoverCount += 1 }
     func setTheme(_ theme: BarTheme) { self.theme = theme }
     func setDriving(_ isDriving: Bool) { self.isDriving = isDriving }
     func show(brightness: UInt8, hue: UInt8, saturation: UInt8) {
@@ -111,7 +118,7 @@ final class KeyboardLightsModelTests: XCTestCase {
 
     func testL1_startsOffSoNoPermissionIsAskedBeforeFirstUse() {
         XCTAssertFalse(model.isEnabled)
-        model.launch()
+        model.activate()
         XCTAssertFalse(model.isRunning)
         XCTAssertEqual(audio.startCount, 0)
         XCTAssertEqual(model.toolSummary.status, "Off")
@@ -190,7 +197,7 @@ final class KeyboardLightsModelTests: XCTestCase {
     // MARK: - On and off
 
     func testL7_turningOnStartsListeningAndTurningOffRestoresTheKeyboard() {
-        model.launch()
+        model.activate()
         model.setEnabled(true)
         XCTAssertTrue(model.isRunning)
         XCTAssertTrue(audio.isStarted)
@@ -206,14 +213,14 @@ final class KeyboardLightsModelTests: XCTestCase {
     func testL8_launchStartsAToolThatWasLeftOn() {
         preferences.lightsEnabled = true
         makeModel()
-        XCTAssertFalse(model.isRunning, "nothing runs before launch()")
-        model.launch()
+        XCTAssertFalse(model.isRunning, "nothing runs before activate()")
+        model.activate()
         XCTAssertTrue(model.isRunning)
         model.setEnabled(false)
     }
 
     func testL9_shutdownWaitsForTheKeyboardToBeRestored() {
-        model.launch()
+        model.activate()
         model.setEnabled(true)
         model.shutdown()
         XCTAssertFalse(model.isRunning)
@@ -353,7 +360,7 @@ final class KeyboardLightsModelTests: XCTestCase {
     }
 
     func testL20_theMeterFollowsTheMusicAndClearsWhenOff() {
-        model.launch()
+        model.activate()
         model.setEnabled(true)
         keyboard.connect("Keychron K2 HE", canShowBars: true)
         audio.play()
@@ -372,6 +379,51 @@ final class KeyboardLightsModelTests: XCTestCase {
         model.tick(now: t0)
         XCTAssertTrue(keyboard.frames.isEmpty)
         XCTAssertTrue(model.isResting)
+    }
+
+    // MARK: - Turned off in Settings
+
+    func testL26_noKeyboardIsConnectedUntilTheToolIsActivated() {
+        XCTAssertFalse(keyboard.isOpen)
+        model.activate()
+        XCTAssertTrue(keyboard.isOpen)
+        XCTAssertTrue(model.isActive)
+    }
+
+    func testL27_deactivatingStopsEverythingAndLetsGoOfTheKeyboard() {
+        model.activate()
+        model.setEnabled(true)
+        keyboard.connect("Keychron K2 HE", canShowBars: true)
+
+        model.deactivate()
+        XCTAssertFalse(model.isActive)
+        XCTAssertFalse(model.isRunning)
+        XCTAssertFalse(audio.isStarted)
+        XCTAssertFalse(keyboard.isDriving)
+        XCTAssertFalse(keyboard.isOpen)
+        XCTAssertEqual(keyboard.closeCount, 1)
+        XCTAssertNil(model.keyboardName)
+        XCTAssertTrue(model.isEnabled, "the menu switch keeps its setting for when the tool comes back")
+
+        model.activate()
+        XCTAssertTrue(model.isRunning, "back on, it resumes")
+        model.setEnabled(false)
+    }
+
+    func testL28_theMenuSwitchDoesNotStartAToolThatIsOffInSettings() {
+        model.setEnabled(true)
+        XCTAssertFalse(model.isRunning)
+        XCTAssertEqual(audio.startCount, 0)
+    }
+
+    func testL29_sleepHandsTheKeyboardBackOnlyWhileRunning() {
+        model.systemWillSleep()
+        XCTAssertEqual(keyboard.restoreAndWaitCount, 0)
+        model.activate()
+        model.setEnabled(true)
+        model.systemWillSleep()
+        XCTAssertEqual(keyboard.restoreAndWaitCount, 1)
+        model.setEnabled(false)
     }
 
     // MARK: - Carried-over data

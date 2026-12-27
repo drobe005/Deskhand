@@ -15,9 +15,9 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 (Project), 2 (Shell), 3 (Displays) and 4 (Keyboard Lights) are done. The menu has all three real tools. 216 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 5 (Lifecycle) has not started.
+Build steps 1 to 5 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle. The menu has all three real tools, each can be turned off in Settings, and every way of quitting goes through one shutdown. 234 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 6 (Settings) has not started.
 
-**Keyboard Lights has not been tried on a real keyboard or with real audio, and Displays has not been tried on a real monitor.** Both were checked with mocks only. See "For Deiondrick to check" under each step.
+**The app has never been launched from this folder.** Keyboard Lights has not been tried on a real keyboard or with real audio, Displays has not been tried on a real monitor, and quitting, signals and sleep have not been tried for real. Everything was checked with mocks. See "For Deiondrick to check" under each step.
 
 ## Build order
 
@@ -25,7 +25,7 @@ Build steps 1 (Project), 2 (Shell), 3 (Displays) and 4 (Keyboard Lights) are don
 - [x] 2. Shell
 - [x] 3. Displays
 - [x] 4. Keyboard Lights
-- [ ] 5. Lifecycle
+- [x] 5. Lifecycle
 - [ ] 6. Settings
 - [ ] 7. First run
 - [ ] 8. States
@@ -45,6 +45,39 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-27
+
+**Step 5, Lifecycle**
+- New `AppLifecycle` in `ScreenResizeCore/Shared/` owns three things: launch recovery, turning a tool on or off, and the one shutdown path.
+- **Shared shutdown** (brief section 7, item 2): `AppLifecycle.shutdown()` restores keyboard lighting, reconnects displays and stops mirroring. It runs once however many times it is called. Quit from the menu and logout reach it through `willTerminate`. `SIGTERM`, `SIGINT` and `SIGHUP` reach it through the new `SignalTrap`, which then exits. This closes the gap left in step 4.
+- **Launch recovery** (item 3): displays first, then the keyboard, both before any tool starts, and both even for a tool that is turned off.
+- **Per-tool on and off:** Settings, General has a new "Tools in the menu" section with a switch per tool. Saved under `shell.disabledTools`. Off means:
+  - hidden from the menu in both layouts;
+  - its global shortcuts are unregistered (Displays: ⌃⌥⌘D. Windows: the five favorite shortcuts and Quick Picker);
+  - Displays: every display is reconnected and mirroring stops;
+  - Keyboard Lights: no audio tap and no keyboard connection. Its own on/off switch keeps its setting for when the tool comes back.
+- The keyboard driver no longer connects when the app starts. It connects when the tool is turned on, and lets go when it is turned off. For launch recovery with the tool off, it connects only if a crashed run left lighting to put right, and lets go once that is done.
+- Tabbed: if the tab last used belongs to a tool that is now off, the first tool that is on is shown. With every tool off, the menu says so and points to Settings.
+- The Accessibility welcome window now only appears while the Windows tool is on, since it is the only tool that needs it.
+- Sleep: when the Mac is about to sleep, a running light show hands the keyboard its normal lighting. It takes over again when there is music after waking.
+- `DisplaysCoordinator` now only shows alerts. `KeyboardLightsCoordinator` is gone. `LifecycleCoordinator` in the app target connects `AppLifecycle` to launch, quit, signals and sleep.
+- Tests: 18 new (14 lifecycle, 4 Keyboard Lights). 234 pass. Build has no new warnings. The signal trap is tested with a real signal (`SIGUSR2`) sent to the test process.
+- Looked at: the menu with one tool off in each layout and with every tool off, rendered to images.
+
+**Different from the brief or not done**
+- With the Windows tool off, its shortcuts are off and it is hidden, but the app still tracks which app is in front. That is one notification observer and costs nothing measurable; stopping it would mean rebuilding `MenuBarModel`.
+- Nothing is done for Displays on sleep or wake. Unplug did nothing either.
+- Force Quit (`SIGKILL`) cannot be caught by any app. Launch recovery covers it.
+- The "Tools in the menu" section was built from the brief's wording. Check it against Figma 8.1 in step 6.
+
+**For Deiondrick to check, Lifecycle**
+- Quit from the menu with a display released and music playing: the display comes back and the keyboard returns to normal.
+- Same, but end the app with `kill <pid>` in Terminal (that is `SIGTERM`). Expect the same result, and a "caught signal 15" line in `~/Library/Logs/Deskhand.log`.
+- Same, but log out.
+- Same, but Force Quit, then relaunch: both are put right at launch.
+- Turn each tool off in Settings: it leaves the menu at once, in both layouts, and its shortcut stops working. Turn it on: it comes back.
+- Turn Displays off while a display is released: the display comes back.
+- Turn Keyboard Lights off mid-show: the keyboard returns to normal and the orange audio-recording dot in the menu bar goes away.
+- Sleep the Mac mid-show, then wake it: the keyboard is normal while asleep and the show resumes with the music.
 
 **Step 4, Keyboard Lights**
 - KeyBeat's engine is in `ScreenResizeCore/KeyboardLights/`. `Analyzer`, `AudioTap`, `KeyLayout` and `BarTheme` are copied with small changes. `Engine` became `KeyboardLightsModel` and `Keyboard` became `KeychronKeyboard`. KeyBeat's own folder was only read.

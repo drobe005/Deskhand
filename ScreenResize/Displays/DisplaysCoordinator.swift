@@ -4,9 +4,9 @@ import ScreenResizeCore
 
 /// The app-side half of the Displays tool: everything that needs AppKit.
 ///
-/// Runs launch recovery, reconnects displays when the app quits, and shows the
-/// tool's alerts. The alerts can be raised by the global shortcut with no menu
-/// open, so they cannot live in a view.
+/// Shows the tool's alerts. They can be raised by the global shortcut with no
+/// menu open, so they cannot live in a view. Launch recovery and reconnecting
+/// on quit belong to `AppLifecycle`.
 @MainActor
 final class DisplaysCoordinator {
 
@@ -22,16 +22,6 @@ final class DisplaysCoordinator {
     func start() {
         guard !isStarted else { return }
         isStarted = true
-
-        // If the last run ended with a display off, bring it back before
-        // anything else happens.
-        model.recoverAtLaunch()
-
-        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
-            .sink { [weak self] _ in
-                MainActor.assumeIsolated { self?.model.shutdown() }
-            }
-            .store(in: &subscriptions)
 
         model.$alert
             .compactMap { $0 }

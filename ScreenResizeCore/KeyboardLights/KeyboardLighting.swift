@@ -16,6 +16,19 @@ public protocol KeyboardLighting: AnyObject {
     /// on its keys.
     var onBarsSupportChange: ((Bool) -> Void)? { get set }
 
+    /// Starts looking for a keyboard. Nothing is connected until this is
+    /// called. Safe to call again.
+    func open()
+
+    /// Puts the keyboard back how it was, then lets go of it and stops
+    /// looking. Reports the keyboard as gone.
+    func close()
+
+    /// Launch recovery. If a run that crashed left a keyboard on the show's
+    /// lighting, looks for it just long enough to put it right, then lets go.
+    /// Does nothing when there is nothing to put right.
+    func recover()
+
     /// Colour scheme for the bars.
     func setTheme(_ theme: BarTheme)
 

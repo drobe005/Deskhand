@@ -31,6 +31,7 @@ private struct GeneralSettingsView: View {
 
     @EnvironmentObject private var model: MenuBarModel
     @EnvironmentObject private var shell: ShellModel
+    @EnvironmentObject private var lifecycle: AppLifecycle
 
     var body: some View {
         Form {
@@ -57,6 +58,25 @@ private struct GeneralSettingsView: View {
                 Text("Menu layout")
             } footer: {
                 Text("Change this any time. Both layouts have the same controls.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Section {
+                ForEach(Tool.allCases) { tool in
+                    Toggle(isOn: Binding(
+                        get: { shell.isToolEnabled(tool) },
+                        set: { lifecycle.setTool(tool, enabled: $0) }
+                    )) {
+                        Label(tool.title, systemImage: tool.symbolName)
+                    }
+                }
+            } header: {
+                Text("Tools in the menu")
+            } footer: {
+                Text("A tool that is off is hidden from the menu and does not run. "
+                     + "Its shortcuts stop working, and turning off Displays reconnects every display.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

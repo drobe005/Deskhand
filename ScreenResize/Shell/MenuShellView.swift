@@ -17,11 +17,20 @@ struct MenuShellView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ShellMetrics.gap) {
             Group {
-                switch shell.layout {
-                case .stacked:
-                    StackedMenuView()
-                case .tabbed:
-                    TabbedMenuView()
+                if shell.tools.isEmpty {
+                    Text("Every tool is turned off. Turn one on in Settings, General.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(ShellMetrics.cardPadding)
+                } else {
+                    switch shell.layout {
+                    case .stacked:
+                        StackedMenuView()
+                    case .tabbed:
+                        TabbedMenuView()
+                    }
                 }
             }
             // Tool views read this for the few details that differ by layout.
@@ -144,13 +153,14 @@ private struct TabbedMenuView: View {
     @EnvironmentObject private var lights: KeyboardLightsModel
 
     var body: some View {
-        let tool = shell.selectedTool
+        // The shell only shows this view while at least one tool is on.
+        let tool = shell.shownTool ?? shell.selectedTool
         let summary = tool.summary(windows: windows, displays: displays, lights: lights)
         let isTinted = tool.isTinted(displays: displays)
 
         VStack(spacing: ShellMetrics.gap) {
             Picker("Tool", selection: Binding(
-                get: { shell.selectedTool },
+                get: { tool },
                 set: { shell.select($0) }
             )) {
                 ForEach(shell.tools) { tool in

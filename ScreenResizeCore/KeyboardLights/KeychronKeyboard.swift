@@ -14,8 +14,10 @@ public final class KeychronKeyboard: KeyboardLighting {
 
     private let queue = DispatchQueue(label: "deskhand.lights.hid", qos: .userInteractive)
     private let hid: KeychronHID
+    private let preferences: PreferencesStore
 
     public init(preferences: PreferencesStore = PreferencesStore()) {
+        self.preferences = preferences
         hid = KeychronHID(queue: queue, preferences: preferences)
         hid.onConnectionChange = { [weak self] name in
             Task { @MainActor in self?.onConnectionChange?(name) }
@@ -23,7 +25,19 @@ public final class KeychronKeyboard: KeyboardLighting {
         hid.onBarsSupportChange = { [weak self] canShowBars in
             Task { @MainActor in self?.onBarsSupportChange?(canShowBars) }
         }
-        queue.async { [hid] in hid.open() }
+    }
+
+    public func open() {
+        queue.async { [hid] in hid.open(recoveryOnly: false) }
+    }
+
+    public func close() {
+        queue.async { [hid] in hid.close() }
+    }
+
+    public func recover() {
+        guard preferences.savedKeyboardLighting != nil else { return }
+        queue.async { [hid] in hid.open(recoveryOnly: true) }
     }
 
     public func setTheme(_ theme: BarTheme) {
@@ -112,7 +126,9 @@ private final class KeychronHID: @unchecked Sendable {
 
     private let queue: DispatchQueue
     private let preferences: PreferencesStore
-    private let manager: IOHIDManager
+    private var manager: IOHIDManager?
+    /// True while the connection exists only to undo a crashed run's lighting.
+    private var isRecoveryOnly = false
     private var device: IOHIDDevice?
     private var name: String?
 
@@ -143,11 +159,19 @@ private final class KeychronHID: @unchecked Sendable {
     init(queue: DispatchQueue, preferences: PreferencesStore) {
         self.queue = queue
         self.preferences = preferences
-        manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
     }
 
-    /// Starts looking for a keyboard. Call once, on the HID queue.
-    func open() {
+    /// Starts looking for a keyboard. With `recoveryOnly`, lets go again as
+    /// soon as a keyboard left mid-show has been put right.
+    func open(recoveryOnly: Bool) {
+        if manager != nil {
+            // Already looking. A full open outranks a recovery-only one.
+            if !recoveryOnly { isRecoveryOnly = false }
+            return
+        }
+        isRecoveryOnly = recoveryOnly
+        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+        self.manager = manager
         let match: [String: Any] = [
             kIOHIDVendorIDKey: 0x3434,          // Keychron
             kIOHIDPrimaryUsagePageKey: 0xFF60,  // VIA raw HID
@@ -175,7 +199,32 @@ private final class KeychronHID: @unchecked Sendable {
             appLog(String(format: "ERROR could not open the keyboard connection (IOReturn 0x%08x)",
                           UInt32(bitPattern: opened)))
         }
+        // Closed once cancellation has finished, which is the only safe time.
+        IOHIDManagerSetCancelHandler(manager) {
+            IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        }
         IOHIDManagerActivate(manager)
+    }
+
+    /// Puts the keyboard back, then stops looking. A manager that has been
+    /// cancelled cannot be used again, so `open` makes a new one.
+    func close() {
+        guard let manager else { return }
+        restore()
+        IOHIDManagerCancel(manager)
+        self.manager = nil
+        isRecoveryOnly = false
+        if device != nil {
+            appLog("let go of the keyboard")
+            device = nil
+            name = nil
+            original = nil
+            takenOver = false
+            supportsBars = false
+            pending = []
+            onConnectionChange?(nil)
+            reportBarsSupport()
+        }
     }
 
     private func attach(_ newDevice: IOHIDDevice) {
@@ -206,7 +255,10 @@ private final class KeychronHID: @unchecked Sendable {
             // Launch recovery: with the tool off there is nothing else that
             // would ever put the keyboard back, so do it now.
             if !isDriving { restore() }
+            if isRecoveryOnly { close(); return }
         } else {
+            // Nothing to put right on this keyboard after all.
+            if isRecoveryOnly { close(); return }
             send([KC.rgb, KC.getLedCount])
             // Ask for the current lighting so it can be restored later.
             for id in [Cmd.brightness, Cmd.effect, Cmd.speed, Cmd.color] {

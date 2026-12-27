@@ -76,7 +76,9 @@ public final class KeyboardLightsModel: ObservableObject {
     private let log: (String) -> Void
 
     private var loop: Task<Void, Never>?
-    private var hasLaunched = false
+    /// False while the tool is turned off in Settings: nothing listens, and
+    /// no keyboard is connected.
+    public private(set) var isActive = false
 
     // Lighting state
     private var hue: Double = 0
@@ -128,7 +130,7 @@ public final class KeyboardLightsModel: ObservableObject {
         guard enabled != isEnabled else { return }
         isEnabled = enabled
         preferences.lightsEnabled = enabled
-        guard hasLaunched else { return }
+        guard isActive else { return }
         if enabled { start() } else { stop() }
     }
 
@@ -177,12 +179,41 @@ public final class KeyboardLightsModel: ObservableObject {
 
     public var isRunning: Bool { loop != nil }
 
-    /// Run once at launch, after launch recovery. Starts the tool if it was
-    /// left on. Until this is called nothing listens and nothing is lit.
-    public func launch() {
-        guard !hasLaunched else { return }
-        hasLaunched = true
+    /// Launch recovery: puts right a keyboard that a crashed run left on the
+    /// show's lighting. Run before `activate`, whether or not the tool is on.
+    public func recoverAtLaunch() {
+        keyboard.recover()
+    }
+
+    /// The tool is turned on in Settings: look for a keyboard, and start the
+    /// show if its switch was left on. Until this is called nothing listens,
+    /// nothing is lit and no keyboard is connected.
+    public func activate() {
+        guard !isActive else { return }
+        isActive = true
+        keyboard.open()
         if isEnabled { start() }
+    }
+
+    /// The tool is turned off in Settings: stop listening, put the keyboard
+    /// back and let go of it. The menu switch's own setting is kept.
+    public func deactivate() {
+        guard isActive else { return }
+        isActive = false
+        stopLoopAndAudio()
+        keyboard.setDriving(false)
+        keyboard.close()
+        keyboardName = nil
+        keyboardCanShowBars = false
+        audioError = nil
+    }
+
+    /// The Mac is about to sleep. Hands the keyboard its normal lighting; the
+    /// loop takes over again when there is music after waking.
+    public func systemWillSleep() {
+        guard isRunning else { return }
+        keyboard.restoreAndWait()
+        silentSince = .distantPast
     }
 
     /// Run when the app quits. Does not return until the keyboard has been

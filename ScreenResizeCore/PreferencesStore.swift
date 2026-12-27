@@ -33,6 +33,7 @@ public final class PreferencesStore: @unchecked Sendable {
         static let menuLayout = "shell.menuLayout"
         static let menuOpensCollapsed = "shell.menuOpensCollapsed"
         static let selectedTool = "shell.selectedTool"
+        static let disabledTools = "shell.disabledTools"
         // Displays tool.
         static let releasedDisplays = "displays.released"
         // Keyboard Lights tool. KeyBeat used these names bare ("enabled",
@@ -111,6 +112,16 @@ public final class PreferencesStore: @unchecked Sendable {
     public var selectedTool: Tool {
         get { defaults.string(forKey: Key.selectedTool).flatMap(Tool.init(rawValue:)) ?? Tool.allCases[0] }
         set { defaults.set(newValue.rawValue, forKey: Key.selectedTool) }
+    }
+
+    /// Tools turned off in Settings. Stored as the ones that are off, so a
+    /// tool added later starts on.
+    public var disabledTools: Set<Tool> {
+        get {
+            let raw = defaults.stringArray(forKey: Key.disabledTools) ?? []
+            return Set(raw.compactMap(Tool.init(rawValue:)))
+        }
+        set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.disabledTools) }
     }
 
     // MARK: - Displays
