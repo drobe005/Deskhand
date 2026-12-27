@@ -31,6 +31,8 @@ public final class PreferencesStore {
         static let menuLayout = "shell.menuLayout"
         static let menuOpensCollapsed = "shell.menuOpensCollapsed"
         static let selectedTool = "shell.selectedTool"
+        // Displays tool.
+        static let releasedDisplays = "displays.released"
     }
 
     private let defaults: UserDefaults
@@ -93,5 +95,25 @@ public final class PreferencesStore {
     public var selectedTool: Tool {
         get { defaults.string(forKey: Key.selectedTool).flatMap(Tool.init(rawValue:)) ?? Tool.allCases[0] }
         set { defaults.set(newValue.rawValue, forKey: Key.selectedTool) }
+    }
+
+    // MARK: - Displays
+
+    /// Displays this app turned off, as display ID to name.
+    ///
+    /// Persisted so that a crash with a display off can be undone at the next
+    /// launch: a disabled display is no longer in the system's online list, so
+    /// this is the only record that it exists.
+    public var releasedDisplays: [UInt32: String] {
+        get {
+            let raw = defaults.dictionary(forKey: Key.releasedDisplays) as? [String: String] ?? [:]
+            return Dictionary(uniqueKeysWithValues: raw.compactMap { key, name in
+                UInt32(key).map { ($0, name) }
+            })
+        }
+        set {
+            let raw = Dictionary(uniqueKeysWithValues: newValue.map { (String($0.key), $0.value) })
+            defaults.set(raw, forKey: Key.releasedDisplays)
+        }
     }
 }

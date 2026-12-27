@@ -376,6 +376,18 @@ private struct ShortcutsSettingsView: View {
                     KeyboardShortcuts.Recorder(for: .quickPicker)
                 }
                 .padding(.vertical, 8)
+                Divider()
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Disconnect or reconnect displays")
+                        Text("Releases every external display, or brings them back")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    KeyboardShortcuts.Recorder(for: .toggleDisplays)
+                }
+                .padding(.vertical, 8)
             }
             .padding(.horizontal, 12)
             .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.3)))

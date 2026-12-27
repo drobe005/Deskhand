@@ -11,15 +11,20 @@ struct MenuShellView: View {
 
     @EnvironmentObject private var shell: ShellModel
     @EnvironmentObject private var windows: MenuBarModel
+    @EnvironmentObject private var displays: DisplaysModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: ShellMetrics.gap) {
-            switch shell.layout {
-            case .stacked:
-                StackedMenuView()
-            case .tabbed:
-                TabbedMenuView()
+            Group {
+                switch shell.layout {
+                case .stacked:
+                    StackedMenuView()
+                case .tabbed:
+                    TabbedMenuView()
+                }
             }
+            // Tool views read this for the few details that differ by layout.
+            .environment(\.menuLayout, shell.layout)
             MenuFooterView()
         }
         .padding(ShellMetrics.panelPadding)
@@ -36,6 +41,7 @@ struct MenuShellView: View {
 
     private func menuDidOpen() {
         windows.refresh()
+        displays.refresh()
         shell.menuDidOpen()
     }
 }
@@ -73,34 +79,55 @@ private struct StackedToolCard: View {
     let tool: Tool
     @EnvironmentObject private var shell: ShellModel
     @EnvironmentObject private var windows: MenuBarModel
+    @EnvironmentObject private var displays: DisplaysModel
 
     var body: some View {
         let isExpanded = shell.isExpanded(tool)
-        let status = tool.summary(windows: windows).status
+        let status = tool.summary(windows: windows, displays: displays).status
+        let isTinted = tool.isTinted(displays: displays)
 
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                shell.toggleExpansion(of: tool)
-            } label: {
-                HStack(spacing: 8) {
-                    ToolHeading(symbolName: tool.symbolName, title: tool.title, subtitle: status)
-                    Spacer(minLength: 8)
+            // Three siblings rather than one button around the row: the
+            // accessory holds its own button, and a button inside a button
+            // does not get its clicks.
+            HStack(spacing: 8) {
+                Button {
+                    shell.toggleExpansion(of: tool)
+                } label: {
+                    ToolHeading(
+                        symbolName: tool.symbolName(displays: displays),
+                        title: tool.title,
+                        subtitle: status,
+                        isTinted: isTinted
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel("\(tool.title), \(status)")
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+
+                ToolHeaderAccessory(tool: tool, isExpanded: isExpanded)
+                    .controlSize(.small)
+
+                Button {
+                    shell.toggleExpansion(of: tool)
+                } label: {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.tertiary)
+                        .frame(width: ShellMetrics.symbolWidth, height: ShellMetrics.symbolWidth)
+                        .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .accessibilityHidden(true)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(tool.title), \(status)")
-            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
 
             if isExpanded {
                 Divider().padding(.vertical, 8)
                 ToolBodyView(tool: tool)
             }
         }
-        .toolCard()
+        .toolCard(isTinted: isTinted)
     }
 }
 
@@ -111,10 +138,12 @@ private struct TabbedMenuView: View {
 
     @EnvironmentObject private var shell: ShellModel
     @EnvironmentObject private var windows: MenuBarModel
+    @EnvironmentObject private var displays: DisplaysModel
 
     var body: some View {
         let tool = shell.selectedTool
-        let summary = tool.summary(windows: windows)
+        let summary = tool.summary(windows: windows, displays: displays)
+        let isTinted = tool.isTinted(displays: displays)
 
         VStack(spacing: ShellMetrics.gap) {
             Picker("Tool", selection: Binding(
@@ -129,8 +158,13 @@ private struct TabbedMenuView: View {
             .labelsHidden()
 
             VStack(alignment: .leading, spacing: 0) {
-                ToolHeading(symbolName: tool.symbolName, title: summary.headline, subtitle: summary.detail)
-                    .accessibilityElement(children: .combine)
+                ToolHeading(
+                    symbolName: tool.symbolName(displays: displays),
+                    title: summary.headline,
+                    subtitle: summary.detail,
+                    isTinted: isTinted
+                )
+                .accessibilityElement(children: .combine)
                 Divider().padding(.vertical, 8)
                 ToolBodyView(tool: tool)
             }
@@ -148,25 +182,58 @@ private struct ToolBodyView: View {
 
     var body: some View {
         switch tool {
+        case .displays:
+            DisplaysToolView()
         case .windows:
             WindowsToolView()
-        case .displays, .keyboardLights:
+        case .keyboardLights:
             PlaceholderToolView(tool: tool)
         }
     }
 }
 
+/// What sits at the right of a Stacked card's header, beside the chevron.
+private struct ToolHeaderAccessory: View {
+
+    let tool: Tool
+    let isExpanded: Bool
+
+    var body: some View {
+        switch tool {
+        case .displays:
+            DisplaysHeaderAccessory(isExpanded: isExpanded)
+        case .windows, .keyboardLights:
+            EmptyView()
+        }
+    }
+}
+
 private extension Tool {
-    /// The text the container shows for this tool. Displays and Keyboard Lights
-    /// have no model yet, so they report a fixed placeholder.
+    /// The text the container shows for this tool. Keyboard Lights has no
+    /// model yet, so it reports a fixed placeholder.
     @MainActor
-    func summary(windows: MenuBarModel) -> ToolSummary {
+    func summary(windows: MenuBarModel, displays: DisplaysModel) -> ToolSummary {
         switch self {
+        case .displays:
+            return displays.toolSummary
         case .windows:
             return windows.toolSummary
-        case .displays, .keyboardLights:
+        case .keyboardLights:
             return PlaceholderToolView.summary(for: self)
         }
+    }
+
+    /// Whether the tool's card is tinted to draw the eye. Only Displays, and
+    /// only while a display is released or mirrored.
+    @MainActor
+    func isTinted(displays: DisplaysModel) -> Bool {
+        self == .displays && displays.isReleased
+    }
+
+    /// The tool's icon, which for Displays follows the status item.
+    @MainActor
+    func symbolName(displays: DisplaysModel) -> String {
+        isTinted(displays: displays) ? "gamecontroller" : symbolName
     }
 }
 
@@ -176,10 +243,12 @@ private struct ToolHeading: View {
     let symbolName: String
     let title: String
     let subtitle: String
+    var isTinted = false
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbolName)
+                .foregroundStyle(isTinted ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
                 .frame(width: ShellMetrics.symbolWidth)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -274,17 +343,17 @@ private struct FooterButtonStyle: ButtonStyle {
 
 private extension View {
     /// The rounded panel every tool sits in, in either layout.
-    func toolCard() -> some View {
-        self
+    func toolCard(isTinted: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: ShellMetrics.cardCornerRadius, style: .continuous)
+        return self
             .padding(ShellMetrics.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: ShellMetrics.cardCornerRadius, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor).opacity(0.7))
-            )
+            .background(shape.fill(Color(nsColor: .controlBackgroundColor).opacity(0.7)))
+            .background(shape.fill(Color.accentColor.opacity(isTinted ? 0.18 : 0)))
             .overlay(
-                RoundedRectangle(cornerRadius: ShellMetrics.cardCornerRadius, style: .continuous)
-                    .strokeBorder(.primary.opacity(0.08))
+                shape.strokeBorder(isTinted
+                    ? AnyShapeStyle(Color.accentColor.opacity(0.5))
+                    : AnyShapeStyle(.primary.opacity(0.08)))
             )
     }
 }

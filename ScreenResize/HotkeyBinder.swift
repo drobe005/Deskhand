@@ -19,19 +19,39 @@ extension KeyboardShortcuts.Name {
     static let favoriteSlots: [Self] = [.favorite1, .favorite2, .favorite3, .favorite4, .favorite5]
 
     static let quickPicker = Self("quickPicker")
+
+    /// Disconnects or reconnects every external display. Unplug's shortcut,
+    /// kept as the starting value. Registered here rather than with Unplug's
+    /// own Carbon handler, which reacted to every hotkey in the process and
+    /// would have fired on a favorite-size shortcut too.
+    static let toggleDisplays = Self(
+        "toggleDisplays",
+        initial: .init(.d, modifiers: [.control, .option, .command])
+    )
 }
 
-/// Routes global hotkeys to favorite slots.
+/// Shortcuts as text, for views that show one beside a control.
+@MainActor
+enum ShortcutHints {
+    /// e.g. "⌃⌥⌘D", or nil when the user has cleared the shortcut.
+    static var toggleDisplays: String? {
+        KeyboardShortcuts.getShortcut(for: .toggleDisplays)?.description
+    }
+}
+
+/// Routes global hotkeys to the tools.
 @MainActor
 final class HotkeyBinder {
 
     private let model: MenuBarModel
     private let quickPicker: QuickPickerController
+    private let displays: DisplaysModel
     private var isBound = false
 
-    init(model: MenuBarModel, quickPicker: QuickPickerController) {
+    init(model: MenuBarModel, quickPicker: QuickPickerController, displays: DisplaysModel) {
         self.model = model
         self.quickPicker = quickPicker
+        self.displays = displays
     }
 
     /// Registers every slot. Safe to call more than once.
@@ -49,6 +69,10 @@ final class HotkeyBinder {
 
         KeyboardShortcuts.onKeyUp(for: .quickPicker) { [weak quickPicker] in
             quickPicker?.toggle()
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .toggleDisplays) { [weak displays] in
+            displays?.toggleAll()
         }
     }
 }

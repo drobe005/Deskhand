@@ -25,11 +25,16 @@ struct ScreenResizeApp: App {
     /// The menu's container: layout, selected tab, open cards.
     @StateObject private var shell = ShellModel()
 
+    @StateObject private var displays = DisplaysModel(control: SystemDisplayControl())
+
+    @State private var displaysCoordinator: DisplaysCoordinator?
+
     var body: some Scene {
         MenuBarExtra {
             MenuShellView()
                 .environmentObject(model)
                 .environmentObject(shell)
+                .environmentObject(displays)
         } label: {
             // The label renders as soon as the status item exists, i.e. at
             // launch. MenuShellView does not exist until the menu is first
@@ -37,13 +42,21 @@ struct ScreenResizeApp: App {
             // first run.
             MenuBarLabel()
                 .environmentObject(model)
+                .environmentObject(displays)
                 .onAppear {
+                    // Launch recovery runs before any shortcut can fire.
+                    if displaysCoordinator == nil {
+                        let coordinator = DisplaysCoordinator(model: displays)
+                        coordinator.start()
+                        displaysCoordinator = coordinator
+                    }
                     // The status item exists at launch, so this is the earliest
                     // reliable point to register global shortcuts.
                     if hotkeys == nil {
                         let binder = HotkeyBinder(
                             model: model,
-                            quickPicker: QuickPickerController(model: model)
+                            quickPicker: QuickPickerController(model: model),
+                            displays: displays
                         )
                         binder.bind()
                         hotkeys = binder
@@ -63,6 +76,7 @@ struct ScreenResizeApp: App {
             SettingsView()
                 .environmentObject(model)
                 .environmentObject(shell)
+                .environmentObject(displays)
         }
     }
 }
@@ -71,11 +85,15 @@ struct ScreenResizeApp: App {
 private struct MenuBarLabel: View {
 
     @EnvironmentObject private var model: MenuBarModel
+    @EnvironmentObject private var displays: DisplaysModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        Image(systemName: "slider.horizontal.3")
+        // A controller while a display is released or mirrored, so it is
+        // obvious at a glance that a monitor is off.
+        Image(systemName: displays.isReleased ? "gamecontroller" : "slider.horizontal.3")
+            .help(displays.isReleased ? "External display released" : "ScreenResize")
             .onAppear {
                 if !model.isTrusted { openWindow(id: onboardingWindowID) }
             }

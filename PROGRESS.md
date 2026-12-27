@@ -15,13 +15,15 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 (Project) and 2 (Shell) are done. The menu has one status item, a Stacked and a Tabbed layout, the real Windows tool and two placeholders. 173 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 3 (Displays) has not started.
+Build steps 1 (Project), 2 (Shell) and 3 (Displays) are done. The menu has the real Displays and Windows tools and a placeholder for Keyboard Lights. 191 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 4 (Keyboard Lights) has not started.
+
+**Displays has not been tried on a real monitor.** Everything below was checked with a mock. See "For Deiondrick to check".
 
 ## Build order
 
 - [x] 1. Project
 - [x] 2. Shell
-- [ ] 3. Displays
+- [x] 3. Displays
 - [ ] 4. Keyboard Lights
 - [ ] 5. Lifecycle
 - [ ] 6. Settings
@@ -43,6 +45,35 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-27
+
+**Step 3, Displays**
+- Unplug's logic is in `ScreenResizeCore/Displays/`, behind the `DisplayControlling` protocol. `SystemDisplayControl` is the real one. It keeps the run-time lookup of `SLSConfigureDisplayEnabled` (then `CGSConfigureDisplayEnabled`), `.forSession` changes, and the mirror fallback. Unplug's own folder was only read.
+- `DisplaysModel` carries the behaviour over: disconnect all or one, reconnect all or one, mirroring, never turning off the last active display, and forgetting a released display that will not come back.
+- Released displays are saved under `displays.released` (Unplug used the bare key `disconnectedDisplays`).
+- Shortcut: Unplug's Carbon handler is gone. ⌃⌥⌘D is now a named `KeyboardShortcuts` shortcut, `toggleDisplays`, with that starting value. It can be changed in Settings, Shortcuts. This fixes brief section 7, item 1.
+- Status icon: a game controller while a display is released or mirrored, the sliders icon otherwise.
+- SwiftUI view, `DisplaysToolView`, replaces Unplug's AppKit menu (section 7, item 5). One view for both layouts. Stacked shows a Disconnect or Reconnect button per display and puts the main action in the card header. Tabbed shows the large button and a switch per display. Both show the mirror switch.
+- The Stacked Displays card is tinted and shows the controller icon while a display is released.
+- Alerts ("Can't disconnect…", "Couldn't disconnect…") keep Unplug's wording and now go through `ActivationPolicyCoordinator` (section 7, item 6).
+- Launch recovery runs at launch, before shortcuts are registered. On quit, displays are reconnected and mirroring stops. Both live in `DisplaysCoordinator` for now. Step 5 moves them into the shared shutdown path and adds the signal handlers.
+- Tests: 18 new, all against `MockDisplayControl`. 191 pass. Build has no new warnings.
+- Looked at: connected, released, no external displays, disconnect unavailable and mirroring, in both layouts, rendered to images with mock data.
+
+**Different from Unplug or the mockups**
+- Display changes are noticed through `NSApplication.didChangeScreenParametersNotification`, not Unplug's `CGDisplayRegisterReconfigurationCallback`. Same purpose, no C callback. Needs checking on a real monitor.
+- The mirror switch is in the Stacked card too. The Stacked mockups only show mirroring in the "unavailable" and "mirroring on" states, which would leave no way to turn it on after the "macOS refused" alert suggests it.
+- Mockup 3.2 shows a "Mirror to Built-in" button per display when disconnecting is unavailable. Here the per-display control is disabled and the mirror switch below does the job.
+- Launch at Login and Quit were in Unplug's menu. They are already in Settings and the shell footer.
+
+**For Deiondrick to check, Displays**
+- Quit Unplug first if it is running. It also listens for ⌃⌥⌘D.
+- With a real external monitor: ⌃⌥⌘D disconnects and reconnects. The icon changes. The card updates without reopening the menu.
+- Disconnect and reconnect one display from the menu, in both layouts.
+- Mirror switch on and off.
+- Lid closed, then try to disconnect: expect the "Can't disconnect" alert in front of other windows.
+- Quit with a display released: it comes back.
+- Force quit with a display released, then relaunch: it comes back.
+- A favorite-size shortcut must not disconnect displays, and ⌃⌥⌘D must not resize a window.
 
 **Step 2, Shell**
 - One status item, now with the `slider.horizontal.3` icon from the mockups.
