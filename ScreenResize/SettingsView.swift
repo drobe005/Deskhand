@@ -30,9 +30,38 @@ struct SettingsView: View {
 private struct GeneralSettingsView: View {
 
     @EnvironmentObject private var model: MenuBarModel
+    @EnvironmentObject private var shell: ShellModel
 
     var body: some View {
         Form {
+            Section {
+                HStack(spacing: 12) {
+                    ForEach(MenuLayout.allCases) { layout in
+                        MenuLayoutChoice(
+                            layout: layout,
+                            isSelected: shell.layout == layout
+                        ) { shell.setLayout(layout) }
+                    }
+                }
+                .padding(.vertical, 4)
+
+                Toggle(isOn: Binding(
+                    get: { shell.opensCollapsed },
+                    set: { shell.setOpensCollapsed($0) }
+                )) {
+                    Text("Open with tools collapsed")
+                    Text("Stacked layout only. Click a tool to expand it.")
+                }
+                .disabled(shell.layout != .stacked)
+            } header: {
+                Text("Menu layout")
+            } footer: {
+                Text("Change this any time. Both layouts have the same controls.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             Section {
                 Toggle("Launch at login", isOn: Binding(
                     get: { model.launchesAtLogin },
@@ -64,6 +93,78 @@ private struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// One selectable layout: a small diagram of the menu, a radio mark and a caption.
+private struct MenuLayoutChoice: View {
+
+    let layout: MenuLayout
+    let isSelected: Bool
+    let select: () -> Void
+
+    private enum Metrics {
+        static let cornerRadius: CGFloat = 8
+        static let thumbnailWidth: CGFloat = 96
+        static let thumbnailHeight: CGFloat = 64
+        static let blockCornerRadius: CGFloat = 3
+    }
+
+    var body: some View {
+        Button(action: select) {
+            VStack(spacing: 6) {
+                thumbnail
+                HStack(spacing: 6) {
+                    Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                        .foregroundStyle(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+                    Text(layout.title)
+                }
+                Text(layout.caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.cornerRadius, style: .continuous)
+                    .fill(isSelected ? AnyShapeStyle(Color.accentColor.opacity(0.1)) : AnyShapeStyle(.clear))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.cornerRadius, style: .continuous)
+                    .strokeBorder(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
+                                  lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(layout.title), \(layout.caption)")
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    /// A diagram of the layout: three bars for Stacked, a tab strip over one
+    /// block for Tabbed.
+    private var thumbnail: some View {
+        VStack(spacing: 4) {
+            switch layout {
+            case .stacked:
+                ForEach(0..<Tool.allCases.count, id: \.self) { _ in block }
+            case .tabbed:
+                block.frame(height: 10)
+                block
+            }
+        }
+        .padding(6)
+        .frame(width: Metrics.thumbnailWidth, height: Metrics.thumbnailHeight)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.cornerRadius - 2, style: .continuous)
+                .fill(.quinary)
+        )
+        .accessibilityHidden(true)
+    }
+
+    private var block: some View {
+        RoundedRectangle(cornerRadius: Metrics.blockCornerRadius, style: .continuous)
+            .fill(.tertiary)
     }
 }
 

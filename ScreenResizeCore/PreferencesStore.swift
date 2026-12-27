@@ -27,6 +27,10 @@ public final class PreferencesStore {
         static let favoriteResolutionIDs = "ScreenResize.favoriteResolutionIDs"
         static let customSizes = "ScreenResize.customSizes"
         static let hiddenPresetResolutionIDs = "ScreenResize.hiddenPresetResolutionIDs"
+        // Keys for the menu container, shared by every tool.
+        static let menuLayout = "shell.menuLayout"
+        static let menuOpensCollapsed = "shell.menuOpensCollapsed"
+        static let selectedTool = "shell.selectedTool"
     }
 
     private let defaults: UserDefaults
@@ -68,5 +72,26 @@ public final class PreferencesStore {
     public var hiddenPresetResolutionIDs: [String] {
         get { defaults.stringArray(forKey: Key.hiddenPresetResolutionIDs) ?? [] }
         set { defaults.set(newValue, forKey: Key.hiddenPresetResolutionIDs) }
+    }
+
+    // MARK: - Menu container
+
+    /// Stacked or Tabbed. Stacked when unset or unreadable.
+    public var menuLayout: MenuLayout {
+        get { defaults.string(forKey: Key.menuLayout).flatMap(MenuLayout.init(rawValue:)) ?? .stacked }
+        set { defaults.set(newValue.rawValue, forKey: Key.menuLayout) }
+    }
+
+    /// Whether the Stacked layout opens with every card collapsed. True when unset.
+    public var menuOpensCollapsed: Bool {
+        get { defaults.object(forKey: Key.menuOpensCollapsed) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.menuOpensCollapsed) }
+    }
+
+    /// The tab last shown in the Tabbed layout. The first tool when unset or
+    /// unreadable.
+    public var selectedTool: Tool {
+        get { defaults.string(forKey: Key.selectedTool).flatMap(Tool.init(rawValue:)) ?? Tool.allCases[0] }
+        set { defaults.set(newValue.rawValue, forKey: Key.selectedTool) }
     }
 }

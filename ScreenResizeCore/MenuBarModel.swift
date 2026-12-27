@@ -276,6 +276,26 @@ public final class MenuBarModel: ObservableObject {
         return failureMessage == nil
     }
 
+    /// What the menu's container shows for this tool, in either layout.
+    public var toolSummary: ToolSummary {
+        switch state {
+        case .permissionRequired:
+            return ToolSummary(
+                status: "Needs Accessibility access",
+                headline: "Accessibility access needed",
+                detail: "Allow it to resize windows"
+            )
+        case .noTargetWindow(let reason):
+            return ToolSummary(status: reason, headline: "No window to resize", detail: reason)
+        case .ready(let snapshot):
+            return ToolSummary(
+                status: "\(snapshot.applicationName) · \(snapshot.currentSizeDescription)",
+                headline: snapshot.applicationName,
+                detail: "\(snapshot.currentSizeDescription) · \(snapshot.scaleDescription)"
+            )
+        }
+    }
+
     /// Every resolution the app knows about, built-in and custom.
     public var allResolutions: [Resolution] {
         ResolutionCatalog.all + customSizes.map(\.resolution)

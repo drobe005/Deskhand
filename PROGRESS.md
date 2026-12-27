@@ -15,12 +15,12 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Brief section 3 (Setup) and build step 1 (Project) are done. The folder holds an unchanged copy of ScreenResize, including its Quick Picker work, that builds and passes its 157 tests. Nothing is renamed yet and no Deskhand code exists. Step 2 (Shell) has not started.
+Build steps 1 (Project) and 2 (Shell) are done. The menu has one status item, a Stacked and a Tabbed layout, the real Windows tool and two placeholders. 173 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 3 (Displays) has not started.
 
 ## Build order
 
 - [x] 1. Project
-- [ ] 2. Shell
+- [x] 2. Shell
 - [ ] 3. Displays
 - [ ] 4. Keyboard Lights
 - [ ] 5. Lifecycle
@@ -43,6 +43,31 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-27
+
+**Step 2, Shell**
+- One status item, now with the `slider.horizontal.3` icon from the mockups.
+- New `ShellModel` in Core (`ScreenResizeCore/Shell/`) holds the layout, the selected tab and which cards are open. Preferences are saved under `shell.menuLayout`, `shell.menuOpensCollapsed` and `shell.selectedTool`.
+- New `MenuShellView` (`ScreenResize/Shell/`) draws either container, plus one shared footer: "Settings… ⌘," on the left, "Quit ⌘Q" on the right. Panel width went from 300 to 340 points to match the mockups.
+- **Stacked:** three cards. Each header shows the tool's icon, name, one status line and a chevron. Clicking a header opens that tool in place. Any number can be open. They all close again each time the menu opens.
+- **Tabbed:** a segmented control (Displays, Windows, Lights) over one card. The menu reopens on the tab it was left on.
+- Both containers draw a tool through the same `ToolBodyView`, so no tool UI is written twice.
+- The old `MenuBarContentView` is now `WindowsToolView` and holds only the Windows controls. Its header, Settings and Quit rows moved to the shell. The size lists, Save Current Size as Custom, the failure banner and the permission button are unchanged.
+- `MenuBarModel.toolSummary` gives the shell the Windows status text for all three states: ready, no target window, needs permission.
+- Displays and Keyboard Lights are placeholders that say "Not built yet".
+- Settings, General: new "Menu layout" section with the two layout choices as drawn in Figma 8.1, and the "Open with tools collapsed" switch. The switch is disabled while Tabbed is chosen.
+- Tests: 16 new (13 for the shell, 3 for the Windows summary). 173 pass. Build succeeds with the same two existing warnings.
+- Looked at: both layouts, light and dark, and the Settings section, rendered to images from the real view code in a scratch harness with mock data. Not looked at: the menu opening from the real menu bar, because a debug build shares its bundle identifier and preferences with the ScreenResize already running from `~/Applications`.
+
+**Left for later steps, on purpose**
+- The Windows card opens straight to the full size list. The mockup's two levels (favorite chips, then "All sizes and custom") are not built. Step 2 only asked for the existing Windows view.
+- Header controls on a collapsed card (Disconnect button, Keyboard Lights switch) come with their tools in steps 3 and 4.
+- "Tools in the menu" switches in Settings, General come with step 5.
+- The five-tab Settings and the rename to Deskhand are steps 6 and later.
+
+**For Deiondrick to check**
+- Quit the ScreenResize in `~/Applications` first, then build and open the debug app, so two copies do not fight over the same shortcuts. Accessibility will need granting again for the debug build.
+- Open the menu from the menu bar in both layouts. Check the panel resizes cleanly when a Stacked card opens and closes.
+- Not confirmed yet, from the brief: Stacked cards expand in place. Try it and say if it feels right.
 
 **Quick Picker work brought in**
 - Deiondrick said yes to bringing in the uncommitted work from the `Screen Scaling Tool` folder. Copied its working files over the committed copy: 10 changed files, 6 new Swift files and `docs/DESIGN-apple-swiftui.md` (a design-format reference downloaded in October, not written for this project).

@@ -22,13 +22,17 @@ struct ScreenResizeApp: App {
         frontmostTracker: WorkspaceFrontmostTracker()
     )
 
+    /// The menu's container: layout, selected tab, open cards.
+    @StateObject private var shell = ShellModel()
+
     var body: some Scene {
         MenuBarExtra {
-            MenuBarContentView()
+            MenuShellView()
                 .environmentObject(model)
+                .environmentObject(shell)
         } label: {
             // The label renders as soon as the status item exists, i.e. at
-            // launch. MenuBarContentView does not exist until the menu is first
+            // launch. MenuShellView does not exist until the menu is first
             // opened, so this is the only place that can present onboarding on
             // first run.
             MenuBarLabel()
@@ -58,6 +62,7 @@ struct ScreenResizeApp: App {
         Settings {
             SettingsView()
                 .environmentObject(model)
+                .environmentObject(shell)
         }
     }
 }
@@ -70,7 +75,7 @@ private struct MenuBarLabel: View {
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        Image(systemName: "rectangle.inset.filled")
+        Image(systemName: "slider.horizontal.3")
             .onAppear {
                 if !model.isTrusted { openWindow(id: onboardingWindowID) }
             }

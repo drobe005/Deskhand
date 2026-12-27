@@ -237,7 +237,7 @@ Findings from reading the code, updated after the resize-reliability work. Order
 
 ### 1. Opening Settings erases the failure banner
 
-`MenuBarContentView.swift` subscribes to `NSWindow.didBecomeKeyNotification` for **any** window in
+`Shell/MenuShellView.swift` subscribes to `NSWindow.didBecomeKeyNotification` for **any** window in
 the process, and calls `model.refresh()`, which clears `failureMessage`. So the sequence
 "resize refused → open Settings to investigate" wipes the explanation. It also re-runs the whole
 AX read whenever Settings or onboarding takes focus, menu closed or not.

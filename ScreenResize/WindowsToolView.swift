@@ -2,13 +2,17 @@ import AppKit
 import SwiftUI
 import ScreenResizeCore
 
-/// The menu body.
+/// The Windows tool's controls: favorites, custom sizes, presets.
+///
+/// This is the tool's body only. Its name, status line, the Settings and Quit
+/// rows and the panel's width all belong to the container (`MenuShellView`),
+/// so the same view sits unchanged in a Stacked card or a Tabbed pane.
 ///
 /// Every view in this file is a pure function of `MenuBarModel`. Nothing here
 /// computes fit, converts units, or formats a resolution — the model hands over
 /// finished strings. That is what keeps resolution literals out of the UI layer,
 /// per CLAUDE.md.
-struct MenuBarContentView: View {
+struct WindowsToolView: View {
 
     // Shared with the onboarding window, so trust changes reach both at once.
     @EnvironmentObject private var model: MenuBarModel
@@ -17,21 +21,18 @@ struct MenuBarContentView: View {
         VStack(alignment: .leading, spacing: 10) {
             switch model.state {
             case .permissionRequired:
-                // The entire body is replaced: no header, no picker, no size
-                // lists anywhere in the tree.
+                // The entire body is replaced: no size lists anywhere in the tree.
                 PermissionCallToActionView { model.requestPermission() }
 
-            case .noTargetWindow(let reason):
-                MenuHeaderView(title: "ScreenResize", detail: reason, scale: nil)
-                Divider()
-                footer
+            case .noTargetWindow:
+                // The reason itself is the tool's status line, shown by the
+                // container. This only says what to do about it.
+                Text("Bring a window to the front, then open this menu again.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            case .ready(let snapshot):
-                MenuHeaderView(
-                    title: snapshot.applicationName,
-                    detail: snapshot.currentSizeDescription,
-                    scale: snapshot.scaleDescription
-                )
+            case .ready:
                 if let failure = model.failureMessage {
                     FailureBannerView(message: failure)
                 }
@@ -76,55 +77,9 @@ struct MenuBarContentView: View {
                     Label("Save Current Size as Custom", systemImage: "plus.square.on.square")
                 }
                 .buttonStyle(MenuRowButtonStyle())
-
-                Divider()
-                footer
             }
         }
-        .padding(12)
-        .frame(width: 300, alignment: .leading)
-        // Recompute when the menu opens, and only then. Two independent triggers
-        // because a MenuBarExtra panel's onAppear is not contractually
-        // guaranteed to fire on every presentation; whichever arrives is enough,
-        // and refresh is idempotent.
-        .onAppear { model.refresh() }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            model.refresh()
-        }
-    }
-
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SettingsLink { Text("Settings…") }
-                .buttonStyle(MenuRowButtonStyle())
-            Button("Quit ScreenResize") { NSApplication.shared.terminate(nil) }
-                .keyboardShortcut("q")
-                .buttonStyle(MenuRowButtonStyle())
-        }
-    }
-}
-
-/// Non-interactive summary of the window being targeted.
-private struct MenuHeaderView: View {
-    let title: String
-    let detail: String
-    let scale: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline)
-            HStack(spacing: 6) {
-                Text(detail)
-                if let scale {
-                    Text("·")
-                    Text(scale)
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -206,17 +161,12 @@ private struct PermissionCallToActionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Accessibility access needed", systemImage: "lock.fill")
-                .font(.headline)
             Text("ScreenResize resizes other apps' windows, which macOS requires "
                  + "your permission for.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Open Accessibility Settings…", action: requestPermission)
-            Divider()
-            Button("Quit ScreenResize") { NSApplication.shared.terminate(nil) }
-                .keyboardShortcut("q")
         }
     }
 }
