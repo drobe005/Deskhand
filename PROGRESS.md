@@ -15,16 +15,16 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 (Project), 2 (Shell) and 3 (Displays) are done. The menu has the real Displays and Windows tools and a placeholder for Keyboard Lights. 191 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 4 (Keyboard Lights) has not started.
+Build steps 1 (Project), 2 (Shell), 3 (Displays) and 4 (Keyboard Lights) are done. The menu has all three real tools. 216 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 5 (Lifecycle) has not started.
 
-**Displays has not been tried on a real monitor.** Everything below was checked with a mock. See "For Deiondrick to check".
+**Keyboard Lights has not been tried on a real keyboard or with real audio, and Displays has not been tried on a real monitor.** Both were checked with mocks only. See "For Deiondrick to check" under each step.
 
 ## Build order
 
 - [x] 1. Project
 - [x] 2. Shell
 - [x] 3. Displays
-- [ ] 4. Keyboard Lights
+- [x] 4. Keyboard Lights
 - [ ] 5. Lifecycle
 - [ ] 6. Settings
 - [ ] 7. First run
@@ -45,6 +45,53 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-27
+
+**Step 4, Keyboard Lights**
+- KeyBeat's engine is in `ScreenResizeCore/KeyboardLights/`. `Analyzer`, `AudioTap`, `KeyLayout` and `BarTheme` are copied with small changes. `Engine` became `KeyboardLightsModel` and `Keyboard` became `KeychronKeyboard`. KeyBeat's own folder was only read.
+- The keyboard and the audio sit behind two protocols, `KeyboardLighting` and `AudioLevelSource`, so the model is tested with mocks. No test touches a keyboard or asks for audio permission.
+- No `Engine.shared`. The app makes one `KeyboardLightsModel` and hands it to the views, like the other two tools.
+- Preferences are all under `lights.`: `enabled`, `mode`, `theme`, `smoothness`, `sensitivity`, `maxBrightness`, `idleBrightness`, `restoreWhenQuiet`, `debug`, `debugSilent`, plus the crash-safe copies `originalLighting` and `originalPerKeyPackets`. A test checks none of KeyBeat's bare keys are written. This fixes brief section 7, item 2. KeyBeat's own saved settings are not read, so the tool starts from the defaults.
+- Threads (section 7, item 8): all USB work now runs on its own queue (`deskhand.lights.hid`), including the keyboard's callbacks, which KeyBeat ran on the main run loop. Audio still runs on its own queue. The analyzer's shared values are behind one lock. The 40-a-second lighting loop stays on the main actor but only does arithmetic and hands frames to the USB queue. Builds with no new warnings.
+- The live meter is a separate small model, so its 20 updates a second redraw the meter and nothing else in the menu.
+- SwiftUI view, `KeyboardLightsToolView`, from KeyBeat's `ControlPanel`: meter, the four modes, mode description, Colours (Visualizer only), the four sliders and "Normal lighting when music stops". Tabbed shows everything. Stacked shows the meter and modes, with the rest behind "Fine-tune", which opens in place.
+- The on/off switch is in the card header in both layouts, and works while a Stacked card is collapsed.
+- States from Figma section 5: Off, Keyboard not found, Can't hear audio (with "Open Privacy Settings…"), No music playing, and the orange "pulsing instead" note for keyboards that cannot show bars.
+- Log file is now `~/Library/Logs/Deskhand.log` (`appLog`, was `klog`).
+- `Info.plist` has `NSAudioCaptureUsageDescription`. Deployment target went from 14.0 to 14.2, which the audio tap needs.
+- On quit from the menu, the keyboard gets its normal lighting back before the app exits. This lives in `KeyboardLightsCoordinator` for now.
+- Tests: 25 new. 216 pass.
+- Looked at: both layouts, every state above, light and dark, rendered to images with mock data.
+
+**Different from KeyBeat or the mockups**
+- **Starts off.** KeyBeat started on. Here the tool is off until switched on, because switching it on is what makes macOS ask for audio permission (mockup 5.1).
+- Launch recovery: if the last run died mid-show and the tool is now off, the keyboard is put back to normal as soon as it connects. KeyBeat only did this when the tool was on.
+- Mockup 5.4 (No music playing) shows only the meter and a note. Here the mode buttons and Fine-tune stay too, so the mode can be changed while music is paused.
+- The mockups show the problem status ("Keyboard not found", "Can't hear audio") in orange in the card header. It is grey here, like every other status line.
+- "Start at login" was in KeyBeat's panel. It is already in Settings.
+- The meter is redrawn from scratch with the Classic colours. It does not follow the chosen colour theme.
+
+**Left for step 5, on purpose**
+- KeyBeat restored the keyboard when it was killed by a signal (SIGTERM, SIGINT, SIGHUP). That is not here yet. Until step 5, a killed app leaves the keyboard on the show's lighting until the next launch puts it right.
+- One shared shutdown path for Displays and Keyboard Lights.
+
+**Not checked for release**
+- The Release build turns on the hardened runtime. Whether the audio tap needs an entitlement there is unknown. Check in step 9.
+
+**For Deiondrick to check, Keyboard Lights**
+- Quit KeyBeat first. It was running while this was built, and two apps driving one keyboard will fight.
+- The K2 HE was on Bluetooth while this was built. Plug it in by USB. On Bluetooth, expect "Keyboard not found".
+- Switch the tool on: macOS should ask for audio permission, naming this app.
+- Play music and try all four modes. Visualizer should draw bars on the keys.
+- Try each colour theme in Visualizer.
+- Pause music for more than five seconds: the keyboard goes back to its normal lighting and the card says "No music playing". Play again: it takes over.
+- Switch the tool off: normal lighting comes back.
+- Quit from the menu with music playing: normal lighting comes back.
+- Force quit with music playing, relaunch with the tool off: normal lighting comes back when the keyboard is found.
+- Refuse the audio permission (or remove it in System Settings): the card should say "Can't hear audio", and the button should open the right page of System Settings.
+- Leave the menu closed with music playing and check the app's CPU use in Activity Monitor against KeyBeat's.
+- Not confirmed yet, from the brief: Fine-tune expands in place in the Stacked card. Try it and say if it feels right.
+- Not confirmed yet, from the brief: a global shortcut to turn Keyboard Lights on and off. KeyBeat has none, and none was added. Say if you want one.
+- Not confirmed yet, from the brief: Mode and Colours in Settings as well as the menu. That is for step 6.
 
 **Step 3, Displays**
 - Unplug's logic is in `ScreenResizeCore/Displays/`, behind the `DisplayControlling` protocol. `SystemDisplayControl` is the real one. It keeps the run-time lookup of `SLSConfigureDisplayEnabled` (then `CGSConfigureDisplayEnabled`), `.forSession` changes, and the mirror fallback. Unplug's own folder was only read.

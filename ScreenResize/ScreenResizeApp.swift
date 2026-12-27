@@ -29,12 +29,20 @@ struct ScreenResizeApp: App {
 
     @State private var displaysCoordinator: DisplaysCoordinator?
 
+    @StateObject private var lights = KeyboardLightsModel(
+        keyboard: KeychronKeyboard(),
+        audio: SystemAudioLevelSource()
+    )
+
+    @State private var lightsCoordinator: KeyboardLightsCoordinator?
+
     var body: some Scene {
         MenuBarExtra {
             MenuShellView()
                 .environmentObject(model)
                 .environmentObject(shell)
                 .environmentObject(displays)
+                .environmentObject(lights)
         } label: {
             // The label renders as soon as the status item exists, i.e. at
             // launch. MenuShellView does not exist until the menu is first
@@ -49,6 +57,11 @@ struct ScreenResizeApp: App {
                         let coordinator = DisplaysCoordinator(model: displays)
                         coordinator.start()
                         displaysCoordinator = coordinator
+                    }
+                    if lightsCoordinator == nil {
+                        let coordinator = KeyboardLightsCoordinator(model: lights)
+                        coordinator.start()
+                        lightsCoordinator = coordinator
                     }
                     // The status item exists at launch, so this is the earliest
                     // reliable point to register global shortcuts.
@@ -77,6 +90,7 @@ struct ScreenResizeApp: App {
                 .environmentObject(model)
                 .environmentObject(shell)
                 .environmentObject(displays)
+                .environmentObject(lights)
         }
     }
 }

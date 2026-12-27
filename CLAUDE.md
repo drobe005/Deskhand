@@ -103,7 +103,7 @@ untrusted, and dismisses itself once permission is granted — no relaunch neede
   app is untrusted, and a standard `Settings` scene. Because the app is `LSUIElement`,
   any such window must go through `ActivationPolicyCoordinator` rather than setting
   `NSApp.setActivationPolicy` directly, or windows bury each other
-- Minimum deployment target: macOS 14
+- Minimum deployment target: macOS 14.2 (the Keyboard Lights audio tap needs it)
 - Window control via the Accessibility API (`AXUIElement`)
 - Built and tested exclusively from the command line with `xcodebuild`
 

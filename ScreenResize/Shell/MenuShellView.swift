@@ -12,6 +12,7 @@ struct MenuShellView: View {
     @EnvironmentObject private var shell: ShellModel
     @EnvironmentObject private var windows: MenuBarModel
     @EnvironmentObject private var displays: DisplaysModel
+    @EnvironmentObject private var lights: KeyboardLightsModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: ShellMetrics.gap) {
@@ -80,10 +81,11 @@ private struct StackedToolCard: View {
     @EnvironmentObject private var shell: ShellModel
     @EnvironmentObject private var windows: MenuBarModel
     @EnvironmentObject private var displays: DisplaysModel
+    @EnvironmentObject private var lights: KeyboardLightsModel
 
     var body: some View {
         let isExpanded = shell.isExpanded(tool)
-        let status = tool.summary(windows: windows, displays: displays).status
+        let status = tool.summary(windows: windows, displays: displays, lights: lights).status
         let isTinted = tool.isTinted(displays: displays)
 
         VStack(alignment: .leading, spacing: 0) {
@@ -139,10 +141,11 @@ private struct TabbedMenuView: View {
     @EnvironmentObject private var shell: ShellModel
     @EnvironmentObject private var windows: MenuBarModel
     @EnvironmentObject private var displays: DisplaysModel
+    @EnvironmentObject private var lights: KeyboardLightsModel
 
     var body: some View {
         let tool = shell.selectedTool
-        let summary = tool.summary(windows: windows, displays: displays)
+        let summary = tool.summary(windows: windows, displays: displays, lights: lights)
         let isTinted = tool.isTinted(displays: displays)
 
         VStack(spacing: ShellMetrics.gap) {
@@ -158,13 +161,17 @@ private struct TabbedMenuView: View {
             .labelsHidden()
 
             VStack(alignment: .leading, spacing: 0) {
-                ToolHeading(
-                    symbolName: tool.symbolName(displays: displays),
-                    title: summary.headline,
-                    subtitle: summary.detail,
-                    isTinted: isTinted
-                )
-                .accessibilityElement(children: .combine)
+                HStack(spacing: 8) {
+                    ToolHeading(
+                        symbolName: tool.symbolName(displays: displays),
+                        title: summary.headline,
+                        subtitle: summary.detail,
+                        isTinted: isTinted
+                    )
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
+                    if tool == .keyboardLights { KeyboardLightsSwitch() }
+                }
                 Divider().padding(.vertical, 8)
                 ToolBodyView(tool: tool)
             }
@@ -187,7 +194,7 @@ private struct ToolBodyView: View {
         case .windows:
             WindowsToolView()
         case .keyboardLights:
-            PlaceholderToolView(tool: tool)
+            KeyboardLightsToolView()
         }
     }
 }
@@ -202,24 +209,29 @@ private struct ToolHeaderAccessory: View {
         switch tool {
         case .displays:
             DisplaysHeaderAccessory(isExpanded: isExpanded)
-        case .windows, .keyboardLights:
+        case .windows:
             EmptyView()
+        case .keyboardLights:
+            KeyboardLightsSwitch()
         }
     }
 }
 
 private extension Tool {
-    /// The text the container shows for this tool. Keyboard Lights has no
-    /// model yet, so it reports a fixed placeholder.
+    /// The text the container shows for this tool.
     @MainActor
-    func summary(windows: MenuBarModel, displays: DisplaysModel) -> ToolSummary {
+    func summary(
+        windows: MenuBarModel,
+        displays: DisplaysModel,
+        lights: KeyboardLightsModel
+    ) -> ToolSummary {
         switch self {
         case .displays:
             return displays.toolSummary
         case .windows:
             return windows.toolSummary
         case .keyboardLights:
-            return PlaceholderToolView.summary(for: self)
+            return lights.toolSummary
         }
     }
 
@@ -260,23 +272,6 @@ private struct ToolHeading: View {
             .lineLimit(1)
             .truncationMode(.tail)
         }
-    }
-}
-
-/// Stands in for a tool that has not been built yet.
-struct PlaceholderToolView: View {
-
-    let tool: Tool
-
-    static func summary(for tool: Tool) -> ToolSummary {
-        ToolSummary(status: "Not built yet", headline: tool.title, detail: "Not built yet")
-    }
-
-    var body: some View {
-        Text("\(tool.title) will appear here.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
