@@ -228,10 +228,14 @@ struct KeyboardLightsSettingsView: View {
         SettingsPage {
             SettingsGroup {
                 SettingsRow(title: "Keyboard", subtitle: keyboardDetail, symbolName: "keyboard") {
-                    SettingsStatus(
-                        text: lights.keyboardName == nil ? "Not connected" : "Connected",
-                        isGood: lights.keyboardName != nil
-                    )
+                    if lights.keyboardName != nil {
+                        SettingsStatus(text: "Connected", isGood: true)
+                    } else if lights.isEnabled {
+                        SettingsStatus(text: "Not connected")
+                    } else {
+                        // The keyboard is only looked for while the show is on.
+                        SettingsStatus(text: "Checked when turned on")
+                    }
                 }
                 SettingsDivider()
                 SettingsRow(
@@ -289,6 +293,7 @@ struct KeyboardLightsSettingsView: View {
             return "Keyboard Lights is turned off in General"
         }
         if let name = lights.keyboardName { return "\(name), connected by USB" }
+        if !lights.isEnabled { return "A Keychron keyboard connected by USB" }
         return "Plug in your Keychron with the USB cable"
     }
 }

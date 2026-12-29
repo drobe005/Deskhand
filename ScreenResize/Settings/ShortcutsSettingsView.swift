@@ -2,61 +2,55 @@ import KeyboardShortcuts
 import SwiftUI
 import ScreenResizeCore
 
-/// Every global shortcut in one place.
+/// Every global shortcut in one place, in the order of Figma 8.5: Displays,
+/// Windows, Keyboard Lights.
 ///
-/// The recorders are fragile, and the arrangement here is the one known to
-/// work. Three things were learned the hard way in ScreenResize:
-/// - Never inside a `Form` or `List`: the recorder focuses but records nothing.
-/// - Rows built by one `ForEach` must be structurally identical. Hide a
-///   divider by opacity, never with an `if`.
-/// - The five favorite recorders come first in the tab. A lone recorder placed
-///   above them ignored every click and keystroke.
-///
-/// That last point is why Windows is the first group here, where the mockup
-/// (Figma 8.5) puts Displays first.
+/// The recorders are `ShortcutRecorder`, this app's own. See that file for why
+/// the package's recorder is not used.
 struct ShortcutsSettingsView: View {
 
     @EnvironmentObject private var model: MenuBarModel
+    @EnvironmentObject private var shell: ShellModel
+    @StateObject private var holder = RecordingHolder()
 
     var body: some View {
+        let recording = holder.recording(shell: shell)
         SettingsPage {
+            SettingsGroup(title: Tool.displays.title) {
+                row(.toggleDisplays, ShortcutTitles.toggleDisplays, recording: recording)
+            }
+
             SettingsGroup(title: Tool.windows.title) {
                 ForEach(Array(KeyboardShortcuts.Name.favoriteSlots.enumerated()), id: \.offset) {
                     slot, name in
-                    SettingsDivider().opacity(slot == 0 ? 0 : 1)
-                    SettingsRow(
-                        title: "Favorite size \(slot + 1)",
-                        subtitle: assignment(for: slot)
-                    ) {
-                        KeyboardShortcuts.Recorder(for: name)
-                    }
+                    row(name, ShortcutTitles.favorite(slot), subtitle: assignment(for: slot),
+                        recording: recording)
+                    SettingsDivider()
                 }
-            }
-
-            SettingsGroup {
-                SettingsRow(
-                    title: "Open Quick Picker",
-                    subtitle: "Shows favorites and presets as numbered tiles"
-                ) {
-                    KeyboardShortcuts.Recorder(for: .quickPicker)
-                }
-            }
-
-            SettingsGroup(title: Tool.displays.title) {
-                SettingsRow(title: "Disconnect or reconnect all displays") {
-                    KeyboardShortcuts.Recorder(for: .toggleDisplays)
-                }
+                row(.quickPicker, ShortcutTitles.quickPicker,
+                    subtitle: "Shows favorites and presets as numbered tiles", recording: recording)
             }
 
             SettingsGroup(
                 title: Tool.keyboardLights.title,
                 footer: "Shortcuts work from any app. Each one can only be assigned once. "
-                    + "A shortcut does nothing while its tool is turned off in General."
+                    + "A shortcut does nothing while its tool is turned off in General. "
+                    + "While recording, press Escape to cancel or Delete to remove."
             ) {
-                SettingsRow(title: "Turn keyboard lights on or off") {
-                    KeyboardShortcuts.Recorder(for: .toggleKeyboardLights)
-                }
+                row(.toggleKeyboardLights, ShortcutTitles.toggleKeyboardLights, recording: recording)
             }
+        }
+        .onDisappear { recording.stop() }
+    }
+
+    private func row(
+        _ name: KeyboardShortcuts.Name,
+        _ title: String,
+        subtitle: String? = nil,
+        recording: ShortcutRecording
+    ) -> some View {
+        SettingsRow(title: title, subtitle: subtitle) {
+            ShortcutRecorder(name: name, title: title, recording: recording)
         }
     }
 
@@ -66,5 +60,36 @@ struct ShortcutsSettingsView: View {
         guard favorites.indices.contains(slot) else { return "Empty slot" }
         let id = favorites[slot]
         return model.allResolutions.first { $0.id == id }?.pointSize.displayText ?? id
+    }
+}
+
+/// The words for each shortcut, used in its row and in "already used for".
+enum ShortcutTitles {
+    static let toggleDisplays = "Disconnect or reconnect all displays"
+    static let quickPicker = "Open Quick Picker"
+    static let toggleKeyboardLights = "Turn keyboard lights on or off"
+    static func favorite(_ slot: Int) -> String { "Favorite size \(slot + 1)" }
+
+    static var all: [(name: KeyboardShortcuts.Name, title: String)] {
+        [(.toggleDisplays, toggleDisplays)]
+            + KeyboardShortcuts.Name.favoriteSlots.enumerated().map { ($0.element, favorite($0.offset)) }
+            + [(.quickPicker, quickPicker), (.toggleKeyboardLights, toggleKeyboardLights)]
+    }
+}
+
+/// Keeps one `ShortcutRecording` alive for the tab. It is made on first use
+/// because it needs the shell, which arrives through the environment.
+@MainActor
+private final class RecordingHolder: ObservableObject {
+    private var made: ShortcutRecording?
+
+    func recording(shell: ShellModel) -> ShortcutRecording {
+        if let made { return made }
+        let new = ShortcutRecording(titles: ShortcutTitles.all) { [weak shell] in
+            guard let shell else { return }
+            HotkeyBinder.applyToolState(disabled: shell.disabledTools)
+        }
+        made = new
+        return new
     }
 }

@@ -97,13 +97,20 @@ final class HotkeyBinder {
     /// tool that is off has no hotkeys with the system at all.
     func follow(_ shell: ShellModel) {
         subscription = shell.$disabledTools.sink { disabled in
-            for tool in Tool.allCases {
-                let names = Self.shortcutNames(for: tool)
-                if disabled.contains(tool) {
-                    KeyboardShortcuts.disable(names)
-                } else {
-                    KeyboardShortcuts.enable(names)
-                }
+            Self.applyToolState(disabled: disabled)
+        }
+    }
+
+    /// Registers the shortcuts of every tool that is on and unregisters the
+    /// rest. Also called when shortcut recording ends, which turns them all
+    /// off while it runs.
+    static func applyToolState(disabled: Set<Tool>) {
+        for tool in Tool.allCases {
+            let names = shortcutNames(for: tool)
+            if disabled.contains(tool) {
+                KeyboardShortcuts.disable(names)
+            } else {
+                KeyboardShortcuts.enable(names)
             }
         }
     }

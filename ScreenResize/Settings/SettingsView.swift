@@ -59,9 +59,7 @@ struct SettingsPage<Content: View>: View {
 
 /// A titled card of rows with an optional note under it.
 ///
-/// Deliberately not a `Form`. A `KeyboardShortcuts.Recorder` inside a `Form`
-/// focuses but never records, because the form takes the keystroke first. Every
-/// tab uses this so they all look alike, recorders or not.
+/// Drawn by hand, not a `Form`, so every tab can look like the mockups.
 struct SettingsGroup<Content: View>: View {
     var title: String?
     var footer: String?

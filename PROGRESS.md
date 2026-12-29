@@ -17,7 +17,7 @@ Running record of what this project is, what has been done, and what is still op
 
 Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 247 tests pass. Step 8 (States) has not started.
 
-**First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. The welcome window, the menu, resizing windows and all five Settings tabs have now been tried for real and work. Still not tried: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, and the global shortcuts. The shortcut recorders did not capture simulated key presses and need a real try. See "For Deiondrick to check" under each step.
+**First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. The welcome window, the menu, resizing windows and all five Settings tabs have now been tried for real and work. Still not tried: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, and the global shortcuts. The shortcut recorders were replaced and now work. See "For Deiondrick to check" under each step.
 
 ## Build order
 
@@ -45,6 +45,17 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-29
+
+**Own shortcut recorder**
+- Deiondrick confirmed the package's recorder does not work with real key presses either: it takes focus, shows a caret and types the keys as text.
+- `ScreenResize/Settings/ShortcutRecorder.swift` replaces it. A button starts recording and one key monitor takes the next key press. There is no text field. The package still stores the shortcuts and registers the hotkeys.
+- While recording, every hotkey is off, so pressing one that is already assigned reaches the recorder. They come back when recording ends or the app loses focus.
+- Refused, with a line under the control saying why: a key with no Control, Option or Command; a shortcut another row already has; a shortcut macOS uses. Escape cancels. Delete removes.
+- The Shortcuts tab is now in the mockup's order: Displays, Windows, Keyboard Lights. The old order only existed to keep the package's recorder working.
+- Tried on the real app: recorded Control-Option-P for Quick Picker, pressed it, and the Quick Picker opened. Control-Option-Command-D for Keyboard Lights was refused as already used by Displays.
+- Settings, Keyboard Lights now says "Checked when turned on" for the keyboard while the show is off.
+- Still open: the menu panel stays open behind Settings.
+- Tests: 247 pass. The recorder is in the app target, so it has no unit tests.
 
 **First test run on the real app**
 - Run by Claude driving the Mac, after Deiondrick allowed Deskhand in System Settings.
