@@ -48,7 +48,7 @@ public final class SMAppServiceLoginItem: LoginItemManaging {
     public var availability: LoginItemAvailability {
         guard Self.isInstalledLocation(bundlePath) else {
             return .unavailable(
-                reason: "Move ScreenResize to your Applications folder to enable this. "
+                reason: "Move Deskhand to your Applications folder to enable this. "
                     + "Right now it is running from a build directory, and a login item "
                     + "pointing there would stop working."
             )

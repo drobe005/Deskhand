@@ -161,7 +161,7 @@ private struct PermissionCallToActionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("ScreenResize resizes other apps' windows, which macOS requires "
+            Text("Deskhand resizes other apps' windows, which macOS requires "
                  + "your permission for.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

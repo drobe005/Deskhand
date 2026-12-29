@@ -23,7 +23,7 @@ struct QuickPickerView: View {
         VStack(alignment: .leading, spacing: 10) {
             switch model.state {
             case .permissionRequired:
-                message("ScreenResize needs Accessibility access. Open the menu bar icon to grant it.")
+                message("Deskhand needs Accessibility access. Open the menu bar icon to grant it.")
             case .noTargetWindow(let reason):
                 message(reason)
             case .ready(let snapshot):

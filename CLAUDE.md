@@ -1,7 +1,8 @@
-# ScreenResize
+# Deskhand
 
-A macOS menu bar app that resizes the currently focused window of any application
-to preset resolutions.
+A macOS menu bar app with three tools: Displays, Windows and Keyboard Lights. It grew out of
+ScreenResize, and the Xcode project, targets, folders and module names still say ScreenResize.
+Only the built product (`Deskhand.app`) and its bundle identifier are renamed.
 
 ## Build and test
 
@@ -36,63 +37,48 @@ Override the location with `SCREENRESIZE_DERIVED_DATA` if needed. Do not "fix" a
 recurrence of this error with `xattr -cr` — that treats the symptom and it will come
 back on the next build.
 
-### Accessibility permission is bound to the binary signature
+### Accessibility permission follows the signing certificate
 
-Anything that touches windows needs ScreenResize to be trusted in
-System Settings > Privacy & Security > Accessibility.
+Anything that touches windows needs the app to be allowed under
+System Settings > Privacy & Security. The app is `Deskhand.app`, bundle identifier
+`com.deiondrickroberts.Deskhand`. Do not change the identifier.
 
-**The grant does not survive a rebuild.** This is not a quirk, it is exactly what the
-signature says. Measured on a normal Debug build:
-
-```
-$ codesign -d -r- ScreenResize.app
-# designated => cdhash H"68da219988da65029f94b556b86c070497e279ff"
-
-$ codesign -dvv ScreenResize.app
-Signature=adhoc          TeamIdentifier=not set
-```
-
-The designated requirement is **a bare cdhash** — no identifier, no certificate. There is no
-Developer ID on this machine, so the app is ad-hoc signed, and TCC has nothing stabler than
-the code hash to match a grant against. Every build produces a new hash, so every build
-silently invalidates the grant while the entry still sits in the list looking enabled.
-
-The symptom is `WindowManagerError.permissionDenied`, or an AX call returning
-`kAXErrorAPIDisabled` (-25211), from a build that worked minutes earlier.
-
-#### The real fix: sign with a self-signed certificate
-
-Give the binary a stable identity and the requirement stops being hash-based:
+Debug builds are signed with the **Apple Development** certificate in the login keychain
+(`CODE_SIGN_IDENTITY = "Apple Development"`, team `S77K343D39`, manual signing, no profile).
+Measured on a Debug build:
 
 ```
-# after (illustrative):
-# designated => identifier "com.deiondrickroberts.ScreenResize"
-#               and certificate leaf = H"..."
+$ codesign -d -r- Deskhand.app
+designated => identifier "com.deiondrickroberts.Deskhand" and anchor apple generic
+              and certificate leaf[subject.CN] = "Apple Development: …"
 ```
 
-That requirement survives rebuilds, so the grant does too. Create the certificate once:
+That requirement names the identifier and the certificate, not a code hash, so **the grant
+survives rebuilds**. Do not go back to ad-hoc signing (`"-"`): its requirement is a bare
+cdhash, every build gets a new one, and the grant is silently lost each time while the
+entry still sits in the list.
 
-1. Keychain Access → Certificate Assistant → **Create a Certificate…**
-2. Name `ScreenResize Dev`, Identity Type **Self Signed Root**, Certificate Type **Code Signing**
-3. Create, then set `CODE_SIGN_IDENTITY = "ScreenResize Dev"` in the project's Debug configuration
-4. Rebuild and confirm with `codesign -d -r-` that the requirement now names the certificate
+If a build that worked starts returning `WindowManagerError.permissionDenied` or
+`kAXErrorAPIDisabled` (-25211), check the signature first with the command above.
 
-This needs the Keychain Access GUI and an admin prompt, so it is a human step. It has not been
-performed on this machine yet — the requirement above is what the certificate *will* produce,
-not something measured here.
+#### Granting it on macOS 27
 
-#### The fallback: reset and re-grant
+The pane is called **System & App Protection Override**, not Accessibility, and asking for
+access no longer adds the app to the list. After the app asks, it waits under the list's
+**+** button as "Recently Requested". The user picks it there, chooses "Override System
+Protections" (the app resizes windows of any app, so the per-app choice is not enough),
+confirms each item on the warning sheet, and allows it. Older macOS shows a plain switch.
 
-Until that certificate exists, the fastest recovery is one command rather than toggling
-switches in System Settings:
+#### Reset
 
 ```bash
-tccutil reset Accessibility com.deiondrickroberts.ScreenResize
+tccutil reset Accessibility com.deiondrickroberts.Deskhand
 ```
 
-Then relaunch and grant again. The welcome window comes back by itself when access that was
-once granted is lost, and closes itself once it is granted again — no relaunch needed. Closing
-it by hand stops the reminder until access is granted and lost again (`FirstRunModel`).
+Then quit and relaunch: a running copy will not ask macOS again. The welcome window comes
+back by itself when access that was once granted is lost, and closes itself once it is
+granted again. Closing it by hand stops the reminder until access is granted and lost again
+(`FirstRunModel`).
 
 ---
 

@@ -155,7 +155,7 @@ private struct MenuBarLabel: View {
         // A controller while a display is released or mirrored, so it is
         // obvious at a glance that a monitor is off.
         Image(systemName: displays.isReleased ? "gamecontroller" : "slider.horizontal.3")
-            .help(displays.isReleased ? "External display released" : "ScreenResize")
+            .help(displays.isReleased ? "External display released" : "Deskhand")
             .onAppear { updateFirstRun() }
             // Losing Accessibility access brings the welcome window back, and
             // regaining it closes that reminder. Neither needs a relaunch.

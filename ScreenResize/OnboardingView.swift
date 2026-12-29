@@ -113,9 +113,12 @@ private struct ToolsStep: View {
         }
 
         if hasAskedForAccessibility && !windows.isTrusted && shell.isToolEnabled(.windows) {
-            Text("In System Settings, turn on \(AppInfo.name) under Privacy & Security, "
-                 + "Accessibility. \(AppInfo.name) only reads and sets a window's position and "
-                 + "size. It cannot see what is inside your windows.")
+            // Newer macOS lists nothing until the app is added by hand: it sits
+            // under the list's + button as "Recently Requested". Older versions
+            // show a switch. The note has to cover both.
+            Text("In System Settings, turn on \(AppInfo.name) in the list. If it is not "
+                 + "listed, click + under the list and choose \(AppInfo.name). It only reads "
+                 + "and sets a window's position and size, and sends nothing anywhere.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

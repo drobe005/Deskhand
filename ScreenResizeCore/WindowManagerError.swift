@@ -37,7 +37,7 @@ extension WindowManagerError: CustomStringConvertible {
     public var description: String {
         switch self {
         case .permissionDenied:
-            return "ScreenResize is not trusted for Accessibility."
+            return "Deskhand is not trusted for Accessibility."
         case .noFrontmostApp:
             return "No application is frontmost."
         case .noFocusedWindow:

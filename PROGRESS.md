@@ -15,9 +15,9 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The welcome window is now the two steps from Figma section 7. 246 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 8 (States) has not started.
+Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 246 tests pass. Step 8 (States) has not started.
 
-**The app has never been launched from this folder.** Keyboard Lights has not been tried on a real keyboard or with real audio, Displays has not been tried on a real monitor, quitting, signals and sleep have not been tried for real, no shortcut has been recorded in the new Settings window, and the welcome window has never been opened for real. Everything was checked with mocks and rendered images. See "For Deiondrick to check" under each step.
+**First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. Still not tried for real: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, the shortcut recorders, and anything in the Windows tool, which is waiting on Accessibility being allowed. See "For Deiondrick to check" under each step.
 
 ## Build order
 
@@ -45,6 +45,22 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-29
+
+**Renamed to Deskhand, and first real launch**
+- The built app is `Deskhand.app` and its bundle identifier is `com.deiondrickroberts.Deskhand`. This was planned for step 9 and brought forward: with the old ScreenResize uninstalled, a new app calling itself ScreenResize in System Settings was only confusing. The identifier is now fixed and must not change.
+- Not renamed: the Xcode project, target names, folders, the `ScreenResizeCore` module and the release scripts. Those are step 9.
+- Text the user sees no longer says ScreenResize.
+- **Debug builds are signed with the Apple Development certificate** instead of ad-hoc. The signature now names the identifier and the certificate, so the Accessibility grant survives rebuilds. `CLAUDE.md` said there was no certificate on this machine; there are two, and that section is rewritten.
+- Found on macOS 27: the Accessibility pane is now "System & App Protection Override", and asking for access does not add the app to the list. It waits under the + button as "Recently Requested", then macOS shows a choice between "Override System Protections" and "Choose Apps", then a sheet where each of five items must be confirmed. The welcome window's note now mentions the + button.
+- First launch: menu bar icon and welcome window appear. Quitting by signal logged "shut down: keyboard lighting restored, displays reconnected".
+- The old settings file went with the uninstall, and the new identifier has its own, so the app starts with no favorites, custom sizes or shortcuts.
+- Tests: 246 pass. Build has no new warnings.
+
+**For Deiondrick to check, after the rename**
+- System Settings shows Deskhand.app under + as "Recently Requested" after clicking "Allow Accessibility…" in the welcome window.
+- After allowing it, the Windows row reads "Allowed" within a couple of seconds.
+- After the next rebuild, the app is still allowed without doing any of that again.
+- Not tested: whether "Choose Apps" (the per-app choice) is enough for the app to count as allowed.
 
 **Step 7, First run**
 - The welcome window is two steps, as in Figma section 7. Step 1, "Three tools, one menu bar icon", lists the three tools with a status or a button each: Displays "Ready", Windows "Allow Accessibility…", Keyboard Lights "Turn On". Step 2, "Pick your menu layout", has the same Stacked and Tabbed cards as Settings. "Step 1 of 2", Continue, Back and Done as drawn.
