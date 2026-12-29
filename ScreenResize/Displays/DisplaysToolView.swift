@@ -13,12 +13,13 @@ struct DisplaysToolView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !model.isSoftDisconnectAvailable {
-                Label("Disconnecting is not available on this version of macOS. Mirroring still works.",
-                      systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Not while mirroring: by then the fallback is in use and the
+            // card says so in its status line (Figma 3.3).
+            if !model.isSoftDisconnectAvailable && !model.isMirroring {
+                WarningBanner(
+                    message: "Disconnecting is not available on this version of macOS. "
+                        + "Mirroring still works."
+                )
             }
 
             if model.externalDisplays.isEmpty && model.released.isEmpty {
@@ -55,6 +56,11 @@ struct DisplaysToolView: View {
                         } else if model.isMirroring && layout == .stacked {
                             Button("Stop Mirroring") { model.setMirroring(false) }
                                 .buttonStyle(.borderedProminent)
+                        } else if !model.isSoftDisconnectAvailable && layout == .stacked {
+                            // Disconnect is gone, so the row offers the
+                            // fallback instead of a dead button (Figma 3.2).
+                            Button("Mirror to Built-in") { model.setMirroring(true) }
+                                .disabled(!model.canMirror)
                         } else {
                             connectionControl(
                                 isConnected: true,
@@ -74,17 +80,21 @@ struct DisplaysToolView: View {
                     }
                 }
 
-                Divider()
+                // Without Disconnect, a Stacked row carries the mirroring
+                // button itself, so the separate switch would say it twice.
+                if model.isSoftDisconnectAvailable || layout == .tabbed {
+                    Divider()
 
-                DisplayRow(name: "Mirror to Built-in (fallback)") {
-                    Toggle("Mirror to Built-in (fallback)", isOn: Binding(
-                        get: { model.isMirroring },
-                        set: { model.setMirroring($0) }
-                    ))
-                    .toggleStyle(.switch)
-                    .labelsHidden()
+                    DisplayRow(name: "Mirror to Built-in (fallback)") {
+                        Toggle("Mirror to Built-in (fallback)", isOn: Binding(
+                            get: { model.isMirroring },
+                            set: { model.setMirroring($0) }
+                        ))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                    }
+                    .disabled(!model.canMirror)
                 }
-                .disabled(!model.canMirror)
 
                 Text(footnote)
                     .font(.caption)

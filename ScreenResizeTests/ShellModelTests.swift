@@ -159,6 +159,7 @@ final class WindowsToolSummaryTests: XCTestCase {
         windowManager.isTrusted = false
         model.refresh()
         XCTAssertEqual(model.toolSummary.status, "Needs Accessibility access")
+        XCTAssertTrue(model.toolSummary.needsAttention, "The menu draws this in orange")
     }
 
     func testT3_noTargetWindowSummaryCarriesTheReason() {
@@ -167,7 +168,8 @@ final class WindowsToolSummaryTests: XCTestCase {
         guard case .noTargetWindow(let reason) = model.state else {
             return XCTFail("expected no target window, got \(model.state)")
         }
-        XCTAssertEqual(model.toolSummary.status, reason)
+        XCTAssertEqual(model.toolSummary.status, "No window to resize")
         XCTAssertEqual(model.toolSummary.detail, reason)
+        XCTAssertFalse(model.toolSummary.needsAttention)
     }
 }

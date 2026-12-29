@@ -27,14 +27,14 @@ struct WindowsToolView: View {
             case .noTargetWindow:
                 // The reason itself is the tool's status line, shown by the
                 // container. This only says what to do about it.
-                Text("Bring a window to the front, then open this menu again.")
+                Text("Click a window in another app, then open this menu again.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
             case .ready:
                 if let failure = model.failureMessage {
-                    FailureBannerView(message: failure)
+                    WarningBanner(message: failure)
                 }
                 // Deliberately NOT wrapped in a ScrollView. A ScrollView reports
                 // an ideal height of 0 along its scroll axis, and a MenuBarExtra
@@ -145,28 +145,19 @@ struct MenuRowButtonStyle: ButtonStyle {
     }
 }
 
-private struct FailureBannerView: View {
-    let message: String
-
-    var body: some View {
-        Label(message, systemImage: "exclamationmark.triangle.fill")
-            .font(.caption)
-            .foregroundStyle(.orange)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 private struct PermissionCallToActionView: View {
     let requestPermission: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Deskhand resizes other apps' windows, which macOS requires "
-                 + "your permission for.")
+            Text("macOS asks for your permission before an app can resize "
+                 + "other apps' windows.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Open Accessibility Settings…", action: requestPermission)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
         }
     }
 }

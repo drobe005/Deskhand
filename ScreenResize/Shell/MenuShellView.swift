@@ -94,7 +94,8 @@ private struct StackedToolCard: View {
 
     var body: some View {
         let isExpanded = shell.isExpanded(tool)
-        let status = tool.summary(windows: windows, displays: displays, lights: lights).status
+        let summary = tool.summary(windows: windows, displays: displays, lights: lights)
+        let status = summary.status
         let isTinted = tool.isTinted(displays: displays)
 
         VStack(alignment: .leading, spacing: 0) {
@@ -106,10 +107,12 @@ private struct StackedToolCard: View {
                     shell.toggleExpansion(of: tool)
                 } label: {
                     ToolHeading(
-                        symbolName: tool.symbolName(displays: displays),
+                        symbolName: tool.symbolName(displays: displays, summary: summary),
                         title: tool.title,
                         subtitle: status,
-                        isTinted: isTinted
+                        isTinted: isTinted,
+                        needsAttention: summary.needsAttention,
+                        tintsSymbol: tool == .windows
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -173,10 +176,12 @@ private struct TabbedMenuView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     ToolHeading(
-                        symbolName: tool.symbolName(displays: displays),
+                        symbolName: tool.symbolName(displays: displays, summary: summary),
                         title: summary.headline,
                         subtitle: summary.detail,
-                        isTinted: isTinted
+                        isTinted: isTinted,
+                        needsAttention: summary.needsAttention,
+                        tintsSymbol: tool == .windows
                     )
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: 0)
@@ -254,8 +259,10 @@ private extension Tool {
 
     /// The tool's icon, which for Displays follows the status item.
     @MainActor
-    func symbolName(displays: DisplaysModel) -> String {
-        isTinted(displays: displays) ? "gamecontroller" : symbolName
+    func symbolName(displays: DisplaysModel, summary: ToolSummary) -> String {
+        // Windows shows a lock while it waits for Accessibility access.
+        if self == .windows && summary.needsAttention { return "lock" }
+        return isTinted(displays: displays) ? "gamecontroller" : symbolName
     }
 }
 
@@ -266,18 +273,24 @@ private struct ToolHeading: View {
     let title: String
     let subtitle: String
     var isTinted = false
+    var needsAttention = false
+    /// Whether the icon turns orange with the status. Only the Windows lock.
+    var tintsSymbol = false
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbolName)
-                .foregroundStyle(isTinted ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
+                .foregroundStyle(
+                    needsAttention && tintsSymbol ? AnyShapeStyle(Color.orange)
+                        : isTinted ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary)
+                )
                 .frame(width: ShellMetrics.symbolWidth)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.body.weight(.semibold))
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(needsAttention ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
             }
             .lineLimit(1)
             .truncationMode(.tail)

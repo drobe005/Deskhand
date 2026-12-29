@@ -54,17 +54,9 @@ struct KeyboardLightsToolView: View {
         }
 
         if model.isVisualizerFallingBack {
-            Label("This keyboard can't show bars on its keys, so it's pulsing instead.",
-                  systemImage: "exclamationmark.triangle")
-                .font(.caption)
-                .foregroundStyle(.orange)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(LightsMetrics.bannerPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: LightsMetrics.bannerCornerRadius, style: .continuous)
-                        .fill(Color.orange.opacity(0.12))
-                )
+            WarningBanner(
+                message: "This keyboard can't show bars on its keys, so it's pulsing instead."
+            )
         }
 
         switch layout {
@@ -142,8 +134,6 @@ struct KeyboardLightsToolView: View {
 /// Sizes and ranges for this tool. Named so no bare number sits in a view.
 private enum LightsMetrics {
     static let spacing: CGFloat = 8
-    static let bannerPadding: CGFloat = 8
-    static let bannerCornerRadius: CGFloat = 6
     static let meterHeight: CGFloat = 46
     static let meterCornerRadius: CGFloat = 6
     static let meterPadding: CGFloat = 5

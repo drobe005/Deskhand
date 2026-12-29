@@ -290,10 +290,13 @@ public final class MenuBarModel: ObservableObject {
             return ToolSummary(
                 status: "Needs Accessibility access",
                 headline: "Accessibility access needed",
-                detail: "Allow it to resize windows"
+                detail: "Allow it to resize windows",
+                needsAttention: true
             )
         case .noTargetWindow(let reason):
-            return ToolSummary(status: reason, headline: "No window to resize", detail: reason)
+            return ToolSummary(
+                status: "No window to resize", headline: "No window to resize", detail: reason
+            )
         case .ready(let snapshot):
             return ToolSummary(
                 status: "\(snapshot.applicationName) · \(snapshot.currentSizeDescription)",
@@ -457,7 +460,8 @@ public final class MenuBarModel: ObservableObject {
             // menu opened, and that is worth a banner.
             var note: String?
             if fittedSize != requestedSize, !option.exceedsDisplay {
-                note = "Shrunk to \(Self.describe(fittedSize)) to fit this display."
+                note = "\(Self.describe(requestedSize)) is larger than this display, "
+                    + "so the window was fitted to \(Self.describe(fittedSize))."
             }
             if note == nil, adjustment == .resized || adjustment == .movedAndResized {
                 note = "Adjusted to \(Self.describe(target.size)) to fit this display."
@@ -474,13 +478,15 @@ public final class MenuBarModel: ObservableObject {
                 recentre(window: window, at: actual, on: display)
 
                 // A partial resize is not silent: CLAUDE.md constraint 3.
-                failureMessage = "\(applicationName) resized to "
-                    + "\(Self.describe(actual)) instead of \(Self.describe(requested))."
+                failureMessage = "\(applicationName) stopped at \(Self.describe(actual)). "
+                    + "You asked for \(Self.describe(requested))."
             }
 
             reloadSnapshot()
         } catch WindowManagerError.resizeRejected(let requested, _) {
-            failureMessage = "\(applicationName) refused to resize to \(Self.describe(requested))."
+            // The window did not change at all: Figma 4.4.
+            _ = requested
+            failureMessage = "\(applicationName) can't be resized. Its window has a fixed size."
         } catch let error as WindowManagerError {
             failureMessage = error.description
         } catch {

@@ -439,10 +439,10 @@ public final class KeyboardLightsModel: ObservableObject {
         switch problem {
         case .keyboardNotFound:
             return ToolSummary(status: "Keyboard not found", headline: headline,
-                               detail: "Plug it in with the USB cable")
+                               detail: "Plug it in with the USB cable", needsAttention: true)
         case .cannotHearAudio:
             return ToolSummary(status: "Can't hear audio", headline: headline,
-                               detail: "Can't hear audio")
+                               detail: "Can't hear audio", needsAttention: true)
         case nil:
             break
         }

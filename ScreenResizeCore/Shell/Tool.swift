@@ -71,10 +71,14 @@ public struct ToolSummary: Equatable, Sendable {
     public let headline: String
     /// Line under `headline`, e.g. "1512 × 982 pt · 2× display".
     public let detail: String
+    /// True when the tool cannot work until the user does something: grant a
+    /// permission, plug the keyboard in. The menu draws the status in orange.
+    public let needsAttention: Bool
 
-    public init(status: String, headline: String, detail: String) {
+    public init(status: String, headline: String, detail: String, needsAttention: Bool = false) {
         self.status = status
         self.headline = headline
         self.detail = detail
+        self.needsAttention = needsAttention
     }
 }

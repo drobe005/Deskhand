@@ -235,6 +235,7 @@ final class KeyboardLightsModelTests: XCTestCase {
         XCTAssertEqual(model.audioError, "Creating audio tap failed (-1)")
         XCTAssertEqual(model.problem, .cannotHearAudio("Creating audio tap failed (-1)"))
         XCTAssertEqual(model.toolSummary.status, "Can't hear audio")
+        XCTAssertTrue(model.toolSummary.needsAttention)
         XCTAssertTrue(logged.contains { $0.hasPrefix("ERROR audio capture did not start") })
     }
 
@@ -252,6 +253,7 @@ final class KeyboardLightsModelTests: XCTestCase {
         makeModel()
         XCTAssertEqual(model.problem, .keyboardNotFound)
         XCTAssertEqual(model.toolSummary.status, "Keyboard not found")
+        XCTAssertTrue(model.toolSummary.needsAttention)
 
         keyboard.connect("Keychron K2 HE", canShowBars: true)
         XCTAssertNil(model.problem)
@@ -283,6 +285,7 @@ final class KeyboardLightsModelTests: XCTestCase {
         XCTAssertTrue(keyboard.frames.isEmpty)
         XCTAssertTrue(model.isResting)
         XCTAssertEqual(model.toolSummary.status, "No music playing")
+        XCTAssertFalse(model.toolSummary.needsAttention, "Silence is not a problem")
     }
 
     func testL15_musicLightsTheKeyboardWithinTheBrightnessRange() {

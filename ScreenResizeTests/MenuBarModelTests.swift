@@ -163,7 +163,8 @@ final class MenuBarModelTests: XCTestCase {
 
         let message = model.failureMessage ?? ""
         XCTAssertTrue(message.contains("Safari"), "Failure must name the app: \(message)")
-        XCTAssertTrue(message.contains("refused"), message)
+        XCTAssertTrue(message.contains("can't be resized"), message)
+        XCTAssertTrue(message.contains("fixed size"), message)
     }
 
     func testI14_partialResizeIsReportedWithBothSizes() {
@@ -173,8 +174,7 @@ final class MenuBarModelTests: XCTestCase {
         model.apply(option(named: "1280x720"))
 
         let message = model.failureMessage ?? ""
-        XCTAssertTrue(message.contains("1000 × 700 pt"), message)
-        XCTAssertTrue(message.contains("1280 × 720 pt"), message)
+        XCTAssertEqual(message, "Safari stopped at 1000 × 700 pt. You asked for 1280 × 720 pt.")
     }
 
     func testI15_applyingAnOversizedPresetFillsTheDisplay() {
@@ -235,7 +235,8 @@ final class MenuBarModelTests: XCTestCase {
         model.apply(option)
 
         let message = model.failureMessage ?? ""
-        XCTAssertTrue(message.contains("Shrunk to"), "A silent shrink violates constraint 4: \(message)")
+        XCTAssertTrue(message.contains("is larger than this display"),
+                      "A silent shrink violates constraint 4: \(message)")
         XCTAssertTrue(message.contains("2000 × 1075 pt"), message)
     }
 

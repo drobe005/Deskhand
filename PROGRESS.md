@@ -15,7 +15,7 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 247 tests pass. Step 8 (States) has not started.
+Build steps 1 to 8 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run, States. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 247 tests pass. Step 9 (Release) has not started.
 
 **First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. The welcome window, the menu, resizing windows and all five Settings tabs have now been tried for real and work. Still not tried: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, and the global shortcuts. The shortcut recorders were replaced and now work. See "For Deiondrick to check" under each step.
 
@@ -45,6 +45,18 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-29
+
+**Step 8, States**
+- Walked Figma sections 3, 4 and 5, thirteen states, and rendered each from the app's own views with mocked models.
+- Displays and Keyboard Lights already had every drawn message. Windows did not: its messages used ScreenResize's older wording.
+- Windows messages now match section 4: "Slack stopped at … You asked for …", "… can't be resized. Its window has a fixed size.", "… is larger than this display, so the window was fitted to …", "No window to resize" with "Click a window in another app, then open this menu again.", and the permission text.
+- New `WarningBanner` (`ScreenResize/Shell/WarningBanner.swift`): the orange box, used by all three tools.
+- `ToolSummary.needsAttention`: the status line is orange for "Needs Accessibility access", "Keyboard not found" and "Can't hear audio". Windows shows an orange lock while it waits for access.
+- Displays without the disconnect call (3.2, 3.3): a Stacked row now offers "Mirror to Built-in", the warning hides while mirroring, and the separate mirroring switch is hidden because the row does its job. Tabbed keeps the switch.
+- Deviation: sizes in messages keep "pt" ("1280 × 800 pt"). The mockups leave it out. The status line already says pt, and CLAUDE.md wants the unit visible.
+- Not reachable on this Mac for real: 3.2 and 3.3 need a macOS without the disconnect call, and 3.4, 3.5 need a refused disconnect. They are covered by tests and renders only.
+- Tests: 247 pass. Existing tests were extended for the new wording and for `needsAttention`.
+- For Deiondrick to check on the real app: 4.3 to 4.5 by resizing a fixed-size window (System Settings) and a window with a minimum size; 5.2 to 5.5 with the keyboard.
 
 **Own shortcut recorder**
 - Deiondrick confirmed the package's recorder does not work with real key presses either: it takes focus, shows a caret and types the keys as text.
