@@ -46,6 +46,12 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 
 ### 2026-12-29
 
+**Fixed: the menu stays open behind Settings**
+- "Settings…" in the menu is now a button that opens Settings and closes the menu. `SettingsLink` opened Settings and left the menu up.
+- `MenuBarExtra` cannot close its own window. Three ways were tried on the real app: closing the window (works, but the next click on the icon then does nothing), clicking the status item in code (the button is not reachable on macOS 27), and sending the menu the Escape key (works, and the next click opens it). The app uses Escape. See `MenuPanel` in `MenuShellView.swift`.
+- Checked on the real app: open the menu, click Settings…, the menu closes; one click on the icon opens it again.
+- Deiondrick said on this date that he is building Deskhand for himself, so notarizing, a GitHub release and an app icon are optional.
+
 **Step 9, Release**
 - The release scripts now build Deskhand: `release-config.sh` (shared settings), `sign-for-notarization.sh`, `make-dmg.sh` (new), `notarize.sh`, `build-and-notarize.sh`, `release.sh`. `monitor-notarization.sh` is deleted: it watched a temporary file from an old session.
 - They ship a signed DMG with an Applications shortcut, as CLAUDE.md always said. ScreenResize's scripts made a ZIP.

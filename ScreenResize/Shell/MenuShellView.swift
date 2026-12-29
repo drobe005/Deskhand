@@ -300,12 +300,22 @@ private struct ToolHeading: View {
 
 /// Settings on the left, Quit on the right, each with its shortcut.
 private struct MenuFooterView: View {
+    @Environment(\.openSettings) private var openSettings
+    @State private var menuWindow: NSWindow?
+
     var body: some View {
         HStack {
-            SettingsLink {
+            // A button, not a `SettingsLink`: the link opens Settings and
+            // leaves the menu open behind it. A menu closes when you pick
+            // something from it.
+            Button {
+                openSettings()
+                MenuPanel.close(menuWindow)
+            } label: {
                 FooterLabel(title: "Settings…", shortcut: "⌘,")
             }
             .keyboardShortcut(",")
+            .background(WindowReader(window: $menuWindow))
             Spacer()
             Button {
                 NSApplication.shared.terminate(nil)
@@ -373,5 +383,45 @@ private extension View {
                     ? AnyShapeStyle(Color.accentColor.opacity(0.5))
                     : AnyShapeStyle(.primary.opacity(0.08)))
             )
+    }
+}
+
+/// Closes the menu the way the user would: with the Escape key.
+///
+/// `MenuBarExtra` has no call for this. Closing its window directly does shut
+/// it, but the status item still believes the menu is open, so the next click
+/// on the icon does nothing and it takes a second one (seen 2026-12-29).
+/// Escape goes through the system's own dismissal, which keeps the two in step.
+@MainActor
+enum MenuPanel {
+    private static let escapeKeyCode: UInt16 = 53
+
+    static func close(_ window: NSWindow?) {
+        guard let window, let escape = NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber,
+            context: nil,
+            characters: "\u{1B}",
+            charactersIgnoringModifiers: "\u{1B}",
+            isARepeat: false,
+            keyCode: escapeKeyCode
+        ) else { return }
+        window.sendEvent(escape)
+    }
+}
+
+/// Hands a view the window it is shown in.
+private struct WindowReader: NSViewRepresentable {
+    @Binding var window: NSWindow?
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            if window !== view.window { window = view.window }
+        }
     }
 }
