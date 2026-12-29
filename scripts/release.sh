@@ -1,59 +1,51 @@
 #!/bin/bash
-set -e
+#
+# Build, notarize and publish a GitHub release with the DMG attached.
+#
+# Usage:
+#   ./scripts/release.sh v0.1.0 ["Release notes"]
+#
+# The tag must match the app's version (MARKETING_VERSION in the Xcode
+# project): v0.1.0 for 0.1.0, v0.1.0-beta.1 for a prerelease of it. Bump the
+# version in the project first, commit, then run this.
 
-# Build, notarize, and release to GitHub in one command
-# Usage: ./scripts/release.sh v0.2.0 "Fixed X, added Y"
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/release-config.sh"
+cd "$REPO_ROOT"
 
 if [ $# -lt 1 ]; then
-    echo "Usage: $0 <version> [release-notes]"
-    echo ""
-    echo "Examples:"
-    echo "  $0 v0.2.0 'Fixed shortcut recording bugs'"
-    echo "  $0 v1.0.0"
-    exit 1
+  echo "Usage: $0 <tag> [release-notes]" >&2
+  echo "  $0 v0.1.0 'First release of Deskhand'" >&2
+  exit 1
 fi
 
-VERSION="$1"
-RELEASE_NOTES="${2:-Release $VERSION}"
+TAG="$1"
+NOTES="${2:-$APP_NAME $TAG}"
 
-echo "🚀 Building, notarizing, and releasing ScreenResize $VERSION"
-echo ""
+if [ -n "$(git status --porcelain)" ]; then
+  echo "error: uncommitted changes. A release is built from a commit." >&2
+  exit 1
+fi
 
-# Build and notarize
-echo "Step 1/4: Building and notarizing..."
 ./scripts/build-and-notarize.sh
 
-# Copy to Applications for easier access
-echo ""
-echo "Step 2/4: Copying app to ~/Applications..."
-rm -rf ~/Applications/ScreenResize.app
-cp -R "/Users/deiondrickroberts/Library/Developer/Xcode/DerivedData/ScreenResize/Build/Products/Release/ScreenResize.app" ~/Applications/
-
-# Create ZIP
-echo "Step 3/4: Creating ZIP archive..."
-cd ~/Applications
-rm -f "ScreenResize-${VERSION}.zip"
-ditto -c -k --sequesterRsrc --keepParent ScreenResize.app "ScreenResize-${VERSION}.zip"
-ZIP_PATH="~/Applications/ScreenResize-${VERSION}.zip"
-echo "✅ Created: $ZIP_PATH"
-
-# Create GitHub release
-echo ""
-echo "Step 4/4: Creating GitHub release..."
-cd "/Users/deiondrickroberts/Documents/Development/Screen Scaling Tool"
+VERSION="$(app_version "$RELEASE_APP")"
+case "$TAG" in
+  "v$VERSION" | "v$VERSION"-*) ;;
+  *)
+    echo "error: tag $TAG does not match the app's version $VERSION." >&2
+    exit 1
+    ;;
+esac
 
 PRERELEASE_FLAG=()
-if [[ "$VERSION" == *beta* || "$VERSION" == *alpha* || "$VERSION" == *rc* ]]; then
-    PRERELEASE_FLAG=(--prerelease)
-fi
+case "$TAG" in
+  *alpha* | *beta* | *rc*) PRERELEASE_FLAG=(--prerelease) ;;
+esac
 
-gh release create "$VERSION" ~/Applications/"ScreenResize-${VERSION}.zip" \
-    --title "$VERSION" \
-    --notes "$RELEASE_NOTES" \
-    "${PRERELEASE_FLAG[@]}"
+DMG="$(dmg_path)"
+echo "==> Publishing $TAG with $(basename "$DMG")"
+gh release create "$TAG" "$DMG" --title "$APP_NAME $TAG" --notes "$NOTES" \
+  --target "$(git rev-parse HEAD)" ${PRERELEASE_FLAG[@]+"${PRERELEASE_FLAG[@]}"}
 
-echo ""
-echo "✅ Release complete!"
-echo ""
-echo "📦 Download: https://github.com/drobe005/Screen-Resize-App/releases/tag/$VERSION"
-echo "📋 Next steps: Share the release link with your testers"
+echo "==> Released: $(gh release view "$TAG" --json url --jq .url)"

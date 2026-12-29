@@ -1,50 +1,50 @@
 #!/bin/bash
-set -e
+#
+# Sign the Release app the way the notary service requires: Developer ID,
+# hardened runtime, secure timestamp, inside out. Then check the result.
+#
+# Usage:
+#   ./scripts/sign-for-notarization.sh [/path/to/Deskhand.app]
+#
+# The Release configuration already signs with Developer ID. This pass exists
+# because the embedded ScreenResizeCore framework is built ad hoc, and a
+# notarized app may not contain ad hoc code.
 
-# Re-sign an app with proper notarization requirements:
-# - Secure timestamp
-# - Hardened runtime
-# - No get-task-allow entitlement
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/release-config.sh"
 
-if [ $# -ne 1 ]; then
-    echo "Usage: $0 /path/to/ScreenResize.app"
-    exit 1
-fi
-
-APP_PATH="$1"
+APP_PATH="${1:-$RELEASE_APP}"
 if [ ! -d "$APP_PATH" ]; then
-    echo "Error: $APP_PATH not found"
-    exit 1
+  echo "error: $APP_PATH not found. Run ./scripts/build.sh Release first." >&2
+  exit 1
 fi
 
-# Get the certificate from Keychain
-CERT_NAME="Developer ID Application: Deiondrick Roberts (S77K343D39)"
+echo "==> Signing $APP_PATH"
 
-echo "🔑 Re-signing $APP_PATH for notarization..."
-echo "   Certificate: $CERT_NAME"
-echo "   Adding: --timestamp, --options runtime"
-
-# Sign nested frameworks first (ScreenResizeCore)
-FRAMEWORKS_DIR="$APP_PATH/Contents/Frameworks"
-if [ -d "$FRAMEWORKS_DIR" ]; then
-    echo "   Signing frameworks..."
-    for FRAMEWORK in "$FRAMEWORKS_DIR"/*.framework; do
-        if [ -d "$FRAMEWORK" ]; then
-            codesign --force \
-                --sign "$CERT_NAME" \
-                --timestamp \
-                --options runtime \
-                "$FRAMEWORK"
-        fi
+# Nested code first: a signature seals what is inside it.
+if [ -d "$APP_PATH/Contents/Frameworks" ]; then
+  find "$APP_PATH/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -print0 |
+    while IFS= read -r -d '' nested; do
+      echo "    $(basename "$nested")"
+      codesign --force --sign "$SIGNING_IDENTITY" --timestamp --options runtime "$nested"
     done
 fi
 
-# Sign the app with proper flags
-codesign --force \
-    --sign "$CERT_NAME" \
-    --timestamp \
-    --options runtime \
-    --entitlements "ScreenResize/ScreenResize.entitlements" \
-    "$APP_PATH"
+codesign --force --sign "$SIGNING_IDENTITY" --timestamp --options runtime \
+  --entitlements "$ENTITLEMENTS" "$APP_PATH"
 
-echo "✅ Successfully re-signed for notarization"
+echo "==> Checking the signature"
+codesign --verify --deep --strict "$APP_PATH"
+
+DETAILS="$(codesign -d --verbose=4 "$APP_PATH" 2>&1)"
+fail() { echo "error: $1" >&2; exit 1; }
+echo "$DETAILS" | grep -q "^Identifier=$BUNDLE_ID$" || fail "bundle identifier is not $BUNDLE_ID"
+echo "$DETAILS" | grep -q "^TeamIdentifier=$TEAM_ID$" || fail "team is not $TEAM_ID"
+echo "$DETAILS" | grep -q "Authority=Developer ID Application" || fail "not signed with Developer ID"
+echo "$DETAILS" | grep -q "flags=.*runtime" || fail "hardened runtime is off"
+echo "$DETAILS" | grep -q "^Timestamp=" || fail "no secure timestamp"
+if codesign -d --entitlements - "$APP_PATH" 2>/dev/null | grep -q "get-task-allow"; then
+  fail "get-task-allow is set; the notary service rejects it"
+fi
+
+echo "==> Signed: $APP_NAME $(app_version "$APP_PATH"), Developer ID, hardened runtime, timestamped"

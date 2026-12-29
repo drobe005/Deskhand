@@ -1,6 +1,7 @@
 #!/bin/bash
 #
-# Build ScreenResize from the command line.
+# Build Deskhand from the command line. The project and scheme still say
+# ScreenResize; the product is Deskhand.app.
 #
 # Usage:
 #   ./scripts/build.sh [CONFIGURATION]
@@ -24,7 +25,7 @@ CONFIGURATION="${1:-Debug}"
 # refuses to sign a bundle carrying them ("resource fork, Finder information,
 # or similar detritus not allowed"). Building outside the synced tree avoids it.
 # Override with SCREENRESIZE_DERIVED_DATA if you need a different location.
-DERIVED_DATA="${SCREENRESIZE_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/ScreenResize}"
+DERIVED_DATA="${SCREENRESIZE_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/Deskhand}"
 
 if [ ! -d "$PROJECT" ]; then
   echo "error: $PROJECT not found in $REPO_ROOT" >&2
@@ -51,4 +52,4 @@ else
 fi
 
 echo "==> Build succeeded"
-echo "    Product: $DERIVED_DATA/Build/Products/$CONFIGURATION/$SCHEME.app"
+echo "    Product: $DERIVED_DATA/Build/Products/$CONFIGURATION/Deskhand.app"

@@ -11,7 +11,7 @@ only what a machine cannot: real windows, real apps, real permission dialogs.
 
 ```bash
 ./scripts/test.sh && ./scripts/build.sh
-open -n ~/Library/Developer/Xcode/DerivedData/ScreenResize/Build/Products/Debug/ScreenResize.app
+open -n ~/Library/Developer/Xcode/DerivedData/Deskhand/Build/Products/Debug/Deskhand.app
 ```
 
 **Grant Accessibility first.** Every rebuild invalidates the grant — the designated requirement

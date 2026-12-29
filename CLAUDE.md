@@ -22,7 +22,7 @@ optional `-only-testing:` filter (e.g. `./scripts/test.sh ScreenResizeTests/Geom
 
 ### DerivedData lives outside the repo
 
-Build output goes to `~/Library/Developer/Xcode/DerivedData/ScreenResize`, not into
+Build output goes to `~/Library/Developer/Xcode/DerivedData/Deskhand`, not into
 the working tree. This is not a style choice. The repo sits under `~/Documents`,
 which iCloud's "Desktop & Documents Folders" sync manages through a file provider.
 That provider stamps `com.apple.FinderInfo` and `com.apple.fileprovider.fpfs#P` onto
@@ -79,6 +79,30 @@ Then quit and relaunch: a running copy will not ask macOS again. The welcome win
 back by itself when access that was once granted is lost, and closes itself once it is
 granted again. Closing it by hand stops the reminder until access is granted and lost again
 (`FirstRunModel`).
+
+### Release
+
+```bash
+./scripts/build-and-notarize.sh
+```
+
+Runs the tests, builds Release, signs with Developer ID and the hardened runtime, makes
+`Deskhand-<version>.dmg` in `~/Library/Developer/Xcode/DerivedData/Deskhand/dist`, sends it
+to Apple's notary service and staples the ticket. `--skip-notarize` stops after the signed
+DMG, for a local check only. `./scripts/release.sh v0.1.0 "notes"` does all of it and then
+publishes a GitHub release; the tag must match `MARKETING_VERSION`.
+
+Settings shared by these scripts are in `scripts/release-config.sh`. Notarization reads a
+notarytool keychain profile, `Deskhand-Notarization`, so no Apple ID or password is in the
+repo. Create it once:
+
+```bash
+xcrun notarytool store-credentials Deskhand-Notarization --team-id S77K343D39
+```
+
+The Release build is signed with a different certificate than Debug, so macOS treats it as
+a different app for Accessibility: it has to be allowed again. In the scheme, the test
+bundle is not built for Running, because it cannot compile in Release (`@testable import`).
 
 ---
 

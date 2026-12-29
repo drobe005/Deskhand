@@ -15,7 +15,7 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 to 8 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run, States. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 247 tests pass. Step 9 (Release) has not started.
+All nine build steps are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run, States, Release. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 247 tests pass. A signed Release DMG builds; it has not been notarized yet.
 
 **First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. The welcome window, the menu, resizing windows and all five Settings tabs have now been tried for real and work. Still not tried: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, and the global shortcuts. The shortcut recorders were replaced and now work. See "For Deiondrick to check" under each step.
 
@@ -45,6 +45,21 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-29
+
+**Step 9, Release**
+- The release scripts now build Deskhand: `release-config.sh` (shared settings), `sign-for-notarization.sh`, `make-dmg.sh` (new), `notarize.sh`, `build-and-notarize.sh`, `release.sh`. `monitor-notarization.sh` is deleted: it watched a temporary file from an old session.
+- They ship a signed DMG with an Applications shortcut, as CLAUDE.md always said. ScreenResize's scripts made a ZIP.
+- No more fixed paths to this Mac's home folder or to the Screen Scaling Tool repo. `release.sh` publishes to whichever repo it runs in and refuses a tag that does not match the app's version, or uncommitted changes.
+- Notarization uses a notarytool keychain profile, `Deskhand-Notarization`. The old script had the Apple ID written in it and passed the password on the command line.
+- The signing script checks its own result and stops if anything is off: identifier, team, Developer ID, hardened runtime, timestamp, no `get-task-allow`.
+- Fixed: a Release build failed, because the scheme built the test bundle for Running and `@testable import` cannot compile in Release. The test bundle is now built for Testing only.
+- Fixed: the project said `CODE_SIGN_FLAGS`, which Xcode ignores. It is now `OTHER_CODE_SIGN_FLAGS`.
+- The default build folder is now `DerivedData/Deskhand`, where every build of this project has gone so far.
+- Checked: `./scripts/build-and-notarize.sh --skip-notarize` passes. 247 tests pass. The DMG holds a universal `Deskhand.app` 0.1.0 (arm64 and x86_64), Developer ID signed, hardened runtime on, timestamped, framework included.
+- **Not done: notarization.** The keychain profile does not exist yet and only Deiondrick can create it. Nothing has been sent to Apple and no GitHub release was made.
+- **Not verified: Keyboard Lights under the hardened runtime.** KeyBeat never ran with it. If the audio tap is silent or refused in the Release build, the likely fix is the `com.apple.security.device.audio-input` entitlement. Try it before a release.
+- Open: there is no app icon, so the DMG and Finder show the generic one. The version is still ScreenResize's 0.1.0.
+- The Xcode project, targets, folders and module names still say ScreenResize. The brief asked for the scripts only.
 
 **Step 8, States**
 - Walked Figma sections 3, 4 and 5, thirteen states, and rendered each from the app's own views with mocked models.
