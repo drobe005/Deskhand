@@ -90,8 +90,9 @@ switches in System Settings:
 tccutil reset Accessibility com.deiondrickroberts.ScreenResize
 ```
 
-Then relaunch and grant again. The app's onboarding window reappears automatically when it is
-untrusted, and dismisses itself once permission is granted — no relaunch needed after granting.
+Then relaunch and grant again. The welcome window comes back by itself when access that was
+once granted is lost, and closes itself once it is granted again — no relaunch needed. Closing
+it by hand stops the reminder until access is granted and lost again (`FirstRunModel`).
 
 ---
 
@@ -99,8 +100,8 @@ untrusted, and dismisses itself once permission is granted — no relaunch neede
 
 - Swift 5.9+
 - SwiftUI. `MenuBarExtra` is the primary scene and the only one visible in normal
-  use. Two others exist: a `Window` shown only during first-run onboarding while the
-  app is untrusted, and a standard `Settings` scene. Because the app is `LSUIElement`,
+  use. Two others exist: a `Window` shown once on first run and again if
+  Accessibility access is lost, and a standard `Settings` scene. Because the app is `LSUIElement`,
   any such window must go through `ActivationPolicyCoordinator` rather than setting
   `NSApp.setActivationPolicy` directly, or windows bury each other
 - Minimum deployment target: macOS 14.2 (the Keyboard Lights audio tap needs it)

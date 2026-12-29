@@ -8,9 +8,8 @@ let onboardingWindowID = "onboarding"
 /// ScreenResize lives in the menu bar. `LSUIElement` is true, so there is no Dock
 /// icon and no main window in normal use.
 ///
-/// The onboarding window is the one exception, and it exists because a first-time
-/// user has no way to know the app needs Accessibility permission — or even that
-/// the app launched at all. It is shown only while untrusted.
+/// The welcome window is the one exception. It is shown once on first run, and
+/// again if the Windows tool loses its Accessibility access. See `FirstRunModel`.
 @main
 struct ScreenResizeApp: App {
 
@@ -29,6 +28,9 @@ struct ScreenResizeApp: App {
 
     /// Launch recovery, turning tools on and off, and the shared shutdown.
     @StateObject private var lifecycle: AppLifecycle
+
+    /// When the welcome window shows, and which step.
+    @StateObject private var firstRun = FirstRunModel()
 
     init() {
         // Built here, not in the property declarations, because the lifecycle
@@ -68,6 +70,7 @@ struct ScreenResizeApp: App {
                 .environmentObject(model)
                 .environmentObject(shell)
                 .environmentObject(displays)
+                .environmentObject(firstRun)
                 .onAppear {
                     // Launch recovery runs before any shortcut can fire.
                     if lifecycleCoordinator == nil {
@@ -97,9 +100,13 @@ struct ScreenResizeApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("Welcome to ScreenResize", id: onboardingWindowID) {
+        Window("Welcome", id: onboardingWindowID) {
             OnboardingView()
                 .environmentObject(model)
+                .environmentObject(shell)
+                .environmentObject(displays)
+                .environmentObject(lights)
+                .environmentObject(firstRun)
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
@@ -121,13 +128,23 @@ private struct MenuBarLabel: View {
     @EnvironmentObject private var model: MenuBarModel
     @EnvironmentObject private var displays: DisplaysModel
     @EnvironmentObject private var shell: ShellModel
+    @EnvironmentObject private var firstRun: FirstRunModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
-    /// Accessibility access is only asked for while the Windows tool, the
-    /// one tool that needs it, is on.
-    private func updateOnboarding() {
-        if !model.isTrusted && shell.isToolEnabled(.windows) {
+    /// Feeds the first-run model what decides whether the welcome window
+    /// shows. Accessibility only matters while the Windows tool, the one tool
+    /// that needs it, is on.
+    private func updateFirstRun() {
+        firstRun.update(
+            isTrusted: model.isTrusted,
+            isWindowsEnabled: shell.isToolEnabled(.windows)
+        )
+        presentWelcomeIfNeeded()
+    }
+
+    private func presentWelcomeIfNeeded() {
+        if firstRun.shouldPresent {
             openWindow(id: onboardingWindowID)
         } else {
             dismissWindow(id: onboardingWindowID)
@@ -139,10 +156,11 @@ private struct MenuBarLabel: View {
         // obvious at a glance that a monitor is off.
         Image(systemName: displays.isReleased ? "gamecontroller" : "slider.horizontal.3")
             .help(displays.isReleased ? "External display released" : "ScreenResize")
-            .onAppear { updateOnboarding() }
-            // Granting permission dismisses onboarding on the spot; losing it
-            // brings onboarding back. Neither needs a relaunch.
-            .onChange(of: model.isTrusted) { _, _ in updateOnboarding() }
-            .onChange(of: shell.disabledTools) { _, _ in updateOnboarding() }
+            .onAppear { updateFirstRun() }
+            // Losing Accessibility access brings the welcome window back, and
+            // regaining it closes that reminder. Neither needs a relaunch.
+            .onChange(of: model.isTrusted) { _, _ in updateFirstRun() }
+            .onChange(of: shell.disabledTools) { _, _ in updateFirstRun() }
+            .onChange(of: firstRun.shouldPresent) { _, _ in presentWelcomeIfNeeded() }
     }
 }

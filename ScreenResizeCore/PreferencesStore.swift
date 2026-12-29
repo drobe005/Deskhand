@@ -34,6 +34,8 @@ public final class PreferencesStore: @unchecked Sendable {
         static let menuOpensCollapsed = "shell.menuOpensCollapsed"
         static let selectedTool = "shell.selectedTool"
         static let disabledTools = "shell.disabledTools"
+        static let firstRunCompleted = "shell.firstRunCompleted"
+        static let accessibilityWasGranted = "windows.accessibilityWasGranted"
         // Displays tool.
         static let releasedDisplays = "displays.released"
         // Keyboard Lights tool. KeyBeat used these names bare ("enabled",
@@ -122,6 +124,20 @@ public final class PreferencesStore: @unchecked Sendable {
             return Set(raw.compactMap(Tool.init(rawValue:)))
         }
         set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.disabledTools) }
+    }
+
+    /// True once the welcome window has been finished or closed.
+    public var hasCompletedFirstRun: Bool {
+        get { defaults.bool(forKey: Key.firstRunCompleted) }
+        set { defaults.set(newValue, forKey: Key.firstRunCompleted) }
+    }
+
+    /// True while Accessibility access has been seen granted and its loss has
+    /// not yet been shown to the user. Lets "lost access" be told apart from
+    /// "never granted".
+    public var accessibilityWasGranted: Bool {
+        get { defaults.bool(forKey: Key.accessibilityWasGranted) }
+        set { defaults.set(newValue, forKey: Key.accessibilityWasGranted) }
     }
 
     // MARK: - Displays

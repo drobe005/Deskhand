@@ -15,9 +15,9 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 to 6 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings. Settings is now the five tabs from Figma section 8. 235 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 7 (First run) has not started.
+Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The welcome window is now the two steps from Figma section 7. 246 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 8 (States) has not started.
 
-**The app has never been launched from this folder.** Keyboard Lights has not been tried on a real keyboard or with real audio, Displays has not been tried on a real monitor, quitting, signals and sleep have not been tried for real, and no shortcut has been recorded in the new Settings window. Everything was checked with mocks and rendered images. See "For Deiondrick to check" under each step.
+**The app has never been launched from this folder.** Keyboard Lights has not been tried on a real keyboard or with real audio, Displays has not been tried on a real monitor, quitting, signals and sleep have not been tried for real, no shortcut has been recorded in the new Settings window, and the welcome window has never been opened for real. Everything was checked with mocks and rendered images. See "For Deiondrick to check" under each step.
 
 ## Build order
 
@@ -27,7 +27,7 @@ Build steps 1 to 6 are done: Project, Shell, Displays, Keyboard Lights, Lifecycl
 - [x] 4. Keyboard Lights
 - [x] 5. Lifecycle
 - [x] 6. Settings
-- [ ] 7. First run
+- [x] 7. First run
 - [ ] 8. States
 - [ ] 9. Release
 
@@ -45,6 +45,32 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-29
+
+**Step 7, First run**
+- The welcome window is two steps, as in Figma section 7. Step 1, "Three tools, one menu bar icon", lists the three tools with a status or a button each: Displays "Ready", Windows "Allow Accessibility…", Keyboard Lights "Turn On". Step 2, "Pick your menu layout", has the same Stacked and Tabbed cards as Settings. "Step 1 of 2", Continue, Back and Done as drawn.
+- It shows once. Done, or closing the window, marks it finished (`shell.firstRunCompleted`).
+- It comes back if Windows loses Accessibility access it once had, as the mockup note says. Then it is one step, titled "Windows needs Accessibility access again", with a Done button. It closes by itself when access returns.
+- The rules live in `FirstRunModel` in Core, so they are tested without a window.
+- ScreenResize's old onboarding text is gone. It was a single screen that stayed up until Accessibility was granted.
+- Tests: 11 new (F1 to F11). 246 pass. Build has no new warnings.
+- Looked at: both steps, step 1 with everything granted in dark mode, and the lost-access reminder, rendered to images with mock data.
+
+**Different from the mockups, or not drawn**
+- **After "Allow Accessibility…" is clicked once, the button becomes "Open System Settings…"** and a short note appears under the list saying where to turn it on and that the app cannot see inside windows. macOS shows its own prompt only once per app, so a second click on the first button would do nothing.
+- **Skipping Accessibility on first run does not bring the window back.** Only losing access that was granted does. Closing the reminder also stops it, until access is granted and lost again. Otherwise the window would open on every launch for anyone who does not want the Windows tool.
+- **Granting Accessibility no longer closes the window during first run**, because step 2 is still to come.
+- Extra statuses the mockup does not draw: "Allowed" and "On" in green once a tool is set up, "Turned off" for a tool that is off in General, "Mirroring only" if this Mac cannot disconnect displays, and "Open Privacy Settings…" if audio access was refused.
+- The window title is "Welcome". It was "Welcome to ScreenResize".
+
+**For Deiondrick to check, first run**
+- First launch: the welcome window opens at step 1. Because preferences are shared with ScreenResize until the rename, it will also show once for you now.
+- "Allow Accessibility…" brings up the macOS prompt. Once allowed, the row reads "Allowed" and the window stays open.
+- "Turn On" starts Keyboard Lights and brings up the audio prompt.
+- Continue, Back and Done work, and the layout picked in step 2 is the one the menu uses.
+- Quit and relaunch: the window does not come back.
+- Rebuild the app (which drops the Accessibility grant) and launch: the one-step reminder appears. Allow access: it closes by itself.
+- Close the reminder without allowing: it stays away on the next launch.
+- Not confirmed yet, from the brief: first run is two steps, and the second asks for the layout. Say if you want it kept.
 
 **Step 6, Settings**
 - Settings is five tabs, as in Figma section 8: General, Displays, Windows, Keyboard Lights, Shortcuts. The old Favorites, Preset Sizes and Custom Sizes tabs are gone; their contents are in the Windows tab. Window width went from 460 to 540 points.
