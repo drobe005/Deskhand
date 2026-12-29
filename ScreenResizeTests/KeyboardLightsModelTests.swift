@@ -426,6 +426,20 @@ final class KeyboardLightsModelTests: XCTestCase {
         model.setEnabled(false)
     }
 
+    func testL30_audioAccessIsOnlyKnownWhileTheShowIsOn() {
+        XCTAssertEqual(model.audioAccess, .unknown)
+        model.activate()
+        model.setEnabled(true)
+        XCTAssertEqual(model.audioAccess, .allowed)
+        model.setEnabled(false)
+        XCTAssertEqual(model.audioAccess, .unknown)
+
+        audio.startError = FakeAudioError()
+        model.setEnabled(true)
+        XCTAssertEqual(model.audioAccess, .denied)
+        model.setEnabled(false)
+    }
+
     // MARK: - Carried-over data
 
     func testL22_modeTextAndThemeColoursMatchKeyBeat() {

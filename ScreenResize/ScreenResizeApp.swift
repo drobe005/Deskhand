@@ -86,7 +86,8 @@ struct ScreenResizeApp: App {
                         let binder = HotkeyBinder(
                             model: model,
                             quickPicker: QuickPickerController(model: model),
-                            displays: displays
+                            displays: displays,
+                            lights: lights
                         )
                         binder.bind()
                         binder.follow(shell)

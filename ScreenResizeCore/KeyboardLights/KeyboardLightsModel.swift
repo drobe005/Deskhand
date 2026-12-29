@@ -410,6 +410,21 @@ public final class KeyboardLightsModel: ObservableObject {
         return nil
     }
 
+    /// What is known about permission to hear system audio. macOS offers no
+    /// way to ask without starting to listen, so this is only known while the
+    /// show is on.
+    public enum AudioAccess: Equatable {
+        case allowed
+        case denied
+        /// The show is off, so nothing has been tried.
+        case unknown
+    }
+
+    public var audioAccess: AudioAccess {
+        if audioError != nil { return .denied }
+        return isRunning ? .allowed : .unknown
+    }
+
     /// e.g. "Visualizer · Classic". Colours only apply to Visualizer.
     public var modeDescription: String {
         mode == .visualizer ? "\(mode.title) · \(theme.rawValue)" : mode.title

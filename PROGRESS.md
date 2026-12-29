@@ -15,9 +15,9 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 to 5 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle. The menu has all three real tools, each can be turned off in Settings, and every way of quitting goes through one shutdown. 234 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 6 (Settings) has not started.
+Build steps 1 to 6 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings. Settings is now the five tabs from Figma section 8. 235 tests pass. Nothing is renamed yet: targets, bundle identifier and scripts still say ScreenResize. Step 7 (First run) has not started.
 
-**The app has never been launched from this folder.** Keyboard Lights has not been tried on a real keyboard or with real audio, Displays has not been tried on a real monitor, and quitting, signals and sleep have not been tried for real. Everything was checked with mocks. See "For Deiondrick to check" under each step.
+**The app has never been launched from this folder.** Keyboard Lights has not been tried on a real keyboard or with real audio, Displays has not been tried on a real monitor, quitting, signals and sleep have not been tried for real, and no shortcut has been recorded in the new Settings window. Everything was checked with mocks and rendered images. See "For Deiondrick to check" under each step.
 
 ## Build order
 
@@ -26,7 +26,7 @@ Build steps 1 to 5 are done: Project, Shell, Displays, Keyboard Lights, Lifecycl
 - [x] 3. Displays
 - [x] 4. Keyboard Lights
 - [x] 5. Lifecycle
-- [ ] 6. Settings
+- [x] 6. Settings
 - [ ] 7. First run
 - [ ] 8. States
 - [ ] 9. Release
@@ -38,11 +38,43 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 - **Quick Picker panel.** A floating panel in the middle of the display, opened by a global shortcut (none set by default). About 460 points wide, three columns of tiles. Header "Resize <app name>" with the current size under it. Each tile has a number badge (1 to 9), a star if it is a favorite, the size, and "Fills display" when the size is larger than the display. Favorites come first, then the visible presets. Footer "Press a number to resize · Esc to close". A warning line appears above the tiles when a resize is partial or rejected, and the panel stays open. It also has a needs-permission message and a no-target-window message. Clicking elsewhere closes it.
 - **"Save Current Size as Custom"** row in the Windows menu, below the size lists.
 - **Menu rows highlight on hover** with the accent colour, like a native menu, instead of looking like push buttons. Applies to the size rows, Settings and Quit.
-- **Settings, new "Preset Sizes" tab.** A list of every built-in preset with a switch to show or hide it in the menu. ScreenResize's tabs are now General, Favorites, Preset Sizes, Custom Sizes, Shortcuts.
+- **Preset visibility.** A switch per built-in preset to show or hide it in the menu. Since step 6 this is the "Show in menu" column of the Windows tab, which Figma 8.3 does show.
 - **Settings, Shortcuts.** New "Open Quick Picker" row with the caption "Shows favorites and presets as numbered tiles", below the favorite shortcuts.
 - **Settings, General.** When macOS is holding the login item for approval, an orange warning "macOS is waiting for you to allow ScreenResize in Login Items." with an "Open Login Items Settings…" button.
 
 ## Progress
+
+### 2026-12-29
+
+**Step 6, Settings**
+- Settings is five tabs, as in Figma section 8: General, Displays, Windows, Keyboard Lights, Shortcuts. The old Favorites, Preset Sizes and Custom Sizes tabs are gone; their contents are in the Windows tab. Window width went from 460 to 540 points.
+- The code is in `ScreenResize/Settings/`, three files. Every tab is built from the same few pieces (`SettingsGroup`, `SettingsRow`), so they look alike.
+- **General:** layout choice, "Open with tools collapsed", "Tools in the menu", "Launch at login" with the login-approval warning from 8.6. The warning names the app from the bundle, so it will say Deskhand after the rename.
+- **Displays:** the shortcut, shown but not editable here, and a "Connected now" list that marks each display Main, Connected, Mirrored or Disconnected.
+- **Windows:** one list of every preset with a star and a "Show in menu" switch, then custom sizes with a star, a remove button and the Width × Height row. Sizes read "2560 × 1440" with the label beside them.
+- **Keyboard Lights:** keyboard and system-audio status, "Normal lighting when music stops", Mode and Visualizer colours.
+- **Shortcuts:** every global shortcut, grouped by tool. Favorite rows show the size they point at, or "Empty slot".
+- New global shortcut, "Turn keyboard lights on or off". It has no starting value, so nothing happens until one is recorded. It is unregistered while Keyboard Lights is turned off in General.
+- `KeyboardLightsModel.audioAccess` tells Settings whether audio is allowed, refused or not yet tried.
+- Tests: 1 new. 235 pass. Build has no new warnings.
+- Looked at: all five tabs, and the Windows tab in dark mode, rendered to images with mock data and a stand-in for the shortcut recorder.
+
+**Different from the mockups**
+- **Shortcuts order.** The mockup has Displays first. Here Windows is first, then Displays, then Keyboard Lights. ScreenResize found that a single recorder placed above the five favorite recorders ignored clicks and keys, so the arrangement that is known to work was kept. The reason is written at the top of `ShortcutsSettingsView.swift`. If the mockup order works when tried, swapping it is a small change.
+- **Displays tab shortcut is read-only**, with "Change it in Shortcuts" under it. Same reason: a recorder as the first thing in a tab is the case that failed before.
+- **Displays footer** drops the mockup's "Nothing is saved to disk". The app does save which displays it turned off, so they can be brought back after a crash.
+- **System audio access** says "Asked when turned on" until the show has been on. macOS gives no way to check this permission without starting to listen. When refused, the row shows an "Open Privacy Settings…" button.
+- Settings tabs are not built on `Form`, because the shortcut recorder does not work inside one. The cards are drawn by hand to look like the mockup.
+
+**For Deiondrick to check, Settings**
+- Open Settings and click through all five tabs. The window should resize to fit each one.
+- Shortcuts: record a shortcut in every row, including the two that are not favorites, and "Turn keyboard lights on or off". Each must capture the keys, not type them as text. This is the part most likely to be broken, and it cannot be checked without a real window.
+- Press the new Keyboard Lights shortcut: the show turns on and off.
+- Windows: star and unstar a preset, turn "Show in menu" off, add and remove a custom size, and confirm the menu follows each change.
+- Windows: the preset list scrolls inside its card.
+- Displays: disconnect a display from the menu and reopen the tab: it reads Disconnected.
+- Not confirmed yet, from the brief: Mode and Visualizer colours are now in Settings as well as the menu. Say if you want them in both.
+- Not confirmed yet, from the brief: the Keyboard Lights shortcut now exists. Say if you want it kept.
 
 ### 2026-12-27
 

@@ -29,6 +29,10 @@ extension KeyboardShortcuts.Name {
         "toggleDisplays",
         initial: .init(.d, modifiers: [.control, .option, .command])
     )
+
+    /// Turns the Keyboard Lights show on or off. No starting value: KeyBeat
+    /// had no shortcut, so one exists only if the user records it.
+    static let toggleKeyboardLights = Self("toggleKeyboardLights")
 }
 
 /// Shortcuts as text, for views that show one beside a control.
@@ -47,13 +51,20 @@ final class HotkeyBinder {
     private let model: MenuBarModel
     private let quickPicker: QuickPickerController
     private let displays: DisplaysModel
+    private let lights: KeyboardLightsModel
     private var isBound = false
     private var subscription: AnyCancellable?
 
-    init(model: MenuBarModel, quickPicker: QuickPickerController, displays: DisplaysModel) {
+    init(
+        model: MenuBarModel,
+        quickPicker: QuickPickerController,
+        displays: DisplaysModel,
+        lights: KeyboardLightsModel
+    ) {
         self.model = model
         self.quickPicker = quickPicker
         self.displays = displays
+        self.lights = lights
     }
 
     /// Registers every slot. Safe to call more than once.
@@ -76,6 +87,10 @@ final class HotkeyBinder {
         KeyboardShortcuts.onKeyUp(for: .toggleDisplays) { [weak displays] in
             displays?.toggleAll()
         }
+
+        KeyboardShortcuts.onKeyUp(for: .toggleKeyboardLights) { [weak lights] in
+            lights?.toggleEnabled()
+        }
     }
 
     /// Keeps each tool's shortcuts registered only while the tool is on. A
@@ -97,7 +112,7 @@ final class HotkeyBinder {
         switch tool {
         case .displays: return [.toggleDisplays]
         case .windows: return KeyboardShortcuts.Name.favoriteSlots + [.quickPicker]
-        case .keyboardLights: return []
+        case .keyboardLights: return [.toggleKeyboardLights]
         }
     }
 }
