@@ -112,6 +112,18 @@ private struct ToolsStep: View {
             ) { lightsStatus }
         }
 
+        // While the grant is pending, ask once a second. Found on the first
+        // real run: the row stayed on its button after access was allowed in
+        // System Settings, until something happened to activate the app.
+        Color.clear
+            .frame(height: 0)
+            .task(id: windows.isTrusted) {
+                while !windows.isTrusted && !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    windows.recheckTrust()
+                }
+            }
+
         if hasAskedForAccessibility && !windows.isTrusted && shell.isToolEnabled(.windows) {
             // Newer macOS lists nothing until the app is added by hand: it sits
             // under the list's + button as "Recently Requested". Older versions

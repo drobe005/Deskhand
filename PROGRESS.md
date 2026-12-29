@@ -15,9 +15,9 @@ Running record of what this project is, what has been done, and what is still op
 
 ## Status
 
-Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 246 tests pass. Step 8 (States) has not started.
+Build steps 1 to 7 are done: Project, Shell, Displays, Keyboard Lights, Lifecycle, Settings, First run. The app is now **Deskhand.app** with bundle identifier `com.deiondrickroberts.Deskhand`. The Xcode project, targets, folders and scripts still say ScreenResize inside. 247 tests pass. Step 8 (States) has not started.
 
-**First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. Still not tried for real: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, the shortcut recorders, and anything in the Windows tool, which is waiting on Accessibility being allowed. See "For Deiondrick to check" under each step.
+**First real launch was on 2026-12-29.** The app starts, shows its menu bar icon and the welcome window, and shuts down cleanly on a signal. The welcome window, the menu, resizing windows and all five Settings tabs have now been tried for real and work. Still not tried: Keyboard Lights on the keyboard and with audio, Displays on a monitor, sleep, and the global shortcuts. The shortcut recorders did not capture simulated key presses and need a real try. See "For Deiondrick to check" under each step.
 
 ## Build order
 
@@ -45,6 +45,16 @@ The Quick Picker work came from ScreenResize after the brief and the mockups wer
 ## Progress
 
 ### 2026-12-29
+
+**First test run on the real app**
+- Run by Claude driving the Mac, after Deiondrick allowed Deskhand in System Settings.
+- Worked: the welcome window (Allowed, Continue, Back, both layout cards, Done), the menu panel, the Windows card with all 15 presets, resizing a TextEdit window (1280 × 720 exact, 1920 × 1080 filled the display as labelled, 640 × 480), all five Settings tabs with the window resizing to fit each, quitting cleanly, and relaunching with no welcome window.
+- Worked: the Accessibility grant survived a rebuild, which is what the signing change was for.
+- **Fixed:** the Windows row in the welcome window stayed on its button after access was allowed, until something activated the app. It now re-checks once a second while it waits. 1 new test, 247 pass.
+- **Open, shortcut recorders:** clicking a recorder focused it with a text caret and it kept saying "Record Shortcut". Simulated key presses were not captured; two of them were typed in as text. That is the failure ScreenResize documented for the old package version. It may be an effect of simulated input, so it needs one real try: click a recorder and press a shortcut.
+- **Open, small:** the menu panel stays open behind Settings after clicking "Settings…".
+- **Open, small:** Settings, Keyboard Lights shows "Not connected" while the show is off, whether or not the keyboard is plugged in, because the keyboard is only looked for when the show is on.
+- Not tested: Keyboard Lights (needs the keyboard and the audio prompt), Displays (no external display was attached), sleep, the global shortcuts.
 
 **Renamed to Deskhand, and first real launch**
 - The built app is `Deskhand.app` and its bundle identifier is `com.deiondrickroberts.Deskhand`. This was planned for step 9 and brought forward: with the old ScreenResize uninstalled, a new app calling itself ScreenResize in System Settings was only confusing. The identifier is now fixed and must not change.

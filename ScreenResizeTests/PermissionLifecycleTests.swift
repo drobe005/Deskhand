@@ -104,6 +104,19 @@ final class PermissionLifecycleTests: XCTestCase {
                         "Switching away and back must not erase why a resize failed")
     }
 
+    // J6b — a window waiting on the grant asks directly; no activation needed.
+    func testRecheckTrustPicksUpAGrantWithoutTheMonitor() {
+        windowManager.isTrusted = false
+        model = makeModel()
+        model.refresh()
+        XCTAssertFalse(model.isTrusted)
+
+        windowManager.isTrusted = true
+        model.recheckTrust()
+
+        XCTAssertTrue(model.isTrusted)
+    }
+
     // J7
     func testModelSubscribesToTheMonitorOnInit() {
         XCTAssertTrue(monitor.isStarted, "Model must start monitoring without being asked")

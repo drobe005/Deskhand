@@ -162,6 +162,13 @@ public final class MenuBarModel: ObservableObject {
     /// app activation, and clearing `failureMessage` every time the user tabbed
     /// away and back would wipe the explanation of a resize that had just been
     /// refused.
+    /// Asks again whether Accessibility access is in place. For a window that
+    /// is waiting on the grant: macOS sends no notice when it changes, and the
+    /// trust monitor only hears about app activation and wake.
+    public func recheckTrust() {
+        handlePossibleTrustChange()
+    }
+
     private func handlePossibleTrustChange() {
         let trusted = windowManager.isProcessTrusted()
         guard trusted != isTrusted else { return }
